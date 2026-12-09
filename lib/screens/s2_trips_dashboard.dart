@@ -17,7 +17,7 @@ class S2TripsDashboard extends StatelessWidget {
     final titleCtrl = TextEditingController();
     final destCtrl = TextEditingController();
     final budgetCtrl = TextEditingController(text: '1200');
-    DateTime startDate = DateTime.now().add(const Duration(days: 14));
+    final startDate = DateTime.now().add(const Duration(days: 14));
 
     await showDialog(
       context: context,
@@ -65,7 +65,6 @@ class S2TripsDashboard extends StatelessWidget {
                 roles: {user.uid: 'owner'},
               );
               await tripRef.set(trip.toMap());
-              // Create default Day 1 subcollection doc
               await tripRef.collection('days').doc('day_1').set({
                 'dayNumber': 1,
                 'label': 'Day 1',
@@ -88,7 +87,6 @@ class S2TripsDashboard extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser!;
     final rc = RemoteConfigService.instance;
 
-    // Requires composite index on trips: members (Array) + startDate (Asc)
     final tripsQuery = FirebaseFirestore.instance
         .collection('trips')
         .where('members', arrayContains: user.uid)
@@ -124,7 +122,7 @@ class S2TripsDashboard extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: const Text('New Trip'),
       ),
-      body: StreamBuilder<QuerySnapshot>>(
+      body: StreamBuilder<QuerySnapshot>(
         stream: tripsQuery.snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {

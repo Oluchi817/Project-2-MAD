@@ -4,10 +4,7 @@ import '../models/trip_models.dart';
 class FirestoreTripService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  CollectionReference> _itemsRef(
-    String tripId,
-    String dayId,
-  ) {
+  CollectionReference _itemsRef(String tripId, String dayId) {
     return _db
         .collection('trips')
         .doc(tripId)
@@ -32,7 +29,6 @@ class FirestoreTripService {
     await docRef.set(item.toMap());
   }
 
-  /// Challenge 1: Updates ONLY the moved item's `order` field and bumps `version`
   Future<void> reorderSingleItem({
     required String tripId,
     required String dayId,

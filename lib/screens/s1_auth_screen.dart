@@ -237,7 +237,7 @@ class _PrivatePreferencesSheetState extends State<PrivatePreferencesSheet> {
             onChanged: (v) => setState(() => _budget = v),
           ),
           DropdownButtonFormField<String>(
-            value: _season,
+            initialValue: _season,
             decoration: const InputDecoration(labelText: 'Preferred Season'),
             items: ['Spring', 'Summer', 'Fall', 'Winter']
                 .map((s) => DropdownMenuItem(value: s, child: Text(s)))
@@ -246,7 +246,7 @@ class _PrivatePreferencesSheetState extends State<PrivatePreferencesSheet> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            value: _pace,
+            initialValue: _pace,
             decoration: const InputDecoration(labelText: 'Trip Pace'),
             items: ['Relaxed', 'Balanced', 'Packed']
                 .map((p) => DropdownMenuItem(value: p, child: Text(p)))
@@ -255,7 +255,7 @@ class _PrivatePreferencesSheetState extends State<PrivatePreferencesSheet> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            value: _accessibility,
+            initialValue: _accessibility,
             decoration: const InputDecoration(labelText: 'Accessibility'),
             items: ['Standard', 'Wheelchair Friendly', 'Low Walking']
                 .map((a) => DropdownMenuItem(value: a, child: Text(a)))

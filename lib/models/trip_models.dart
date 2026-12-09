@@ -56,8 +56,8 @@ class AppUser {
         'badges': badges,
       };
 
-  factory AppUser.fromDoc(DocumentSnapshot> doc) {
-    final data = doc.data() ?? {};
+  factory AppUser.fromDoc(DocumentSnapshot doc) {
+    final data = (doc.data() as Map<String, dynamic>?) ?? {};
     return AppUser(
       uid: doc.id,
       name: data['name'] as String? ?? 'Traveler',
@@ -78,7 +78,7 @@ class Trip {
   final double budget;
   final String ownerId;
   final List<String> members;
-  final Map<String, String> roles; // uid -> 'owner' | 'editor' | 'viewer'
+  final Map<String, String> roles;
 
   const Trip({
     required this.id,
@@ -103,8 +103,8 @@ class Trip {
         'roles': roles,
       };
 
-  factory Trip.fromDoc(DocumentSnapshot> doc) {
-    final data = doc.data() ?? {};
+  factory Trip.fromDoc(DocumentSnapshot doc) {
+    final data = (doc.data() as Map<String, dynamic>?) ?? {};
     return Trip(
       id: doc.id,
       title: data['title'] as String? ?? 'Untitled Trip',
@@ -124,7 +124,7 @@ class ItineraryItem {
   final String id;
   final String title;
   final String category;
-  final int startMinutes; // minutes from midnight (e.g., 540 = 9:00 AM)
+  final int startMinutes;
   final int durationMinutes;
   final double cost;
   final int order;
@@ -156,8 +156,8 @@ class ItineraryItem {
         'isClosed': isClosed,
       };
 
-  factory ItineraryItem.fromDoc(DocumentSnapshot> doc) {
-    final data = doc.data() ?? {};
+  factory ItineraryItem.fromDoc(DocumentSnapshot doc) {
+    final data = (doc.data() as Map<String, dynamic>?) ?? {};
     return ItineraryItem(
       id: doc.id,
       title: data['title'] as String? ?? 'Activity',
