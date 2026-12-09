@@ -1,262 +1,302 @@
+
 import 'package:flutter/material.dart';
+
 import '../models/tropica_models.dart';
 import '../services/discover_service.dart';
 
-class DiscoverScreen extends StatefulWidget {
-  const DiscoverScreen({
+class S4DiscoverScreen extends StatefulWidget {
+  final OpenTripMapDiscoverService service;
+
+  const S4DiscoverScreen({
     super.key,
     required this.service,
-    this.initialLocation = '',
   });
 
-  final OpenTripMapDiscoverService service;
-  final String initialLocation;
-
   @override
-  State<DiscoverScreen> createState() => _DiscoverScreenState();
+  State<S4DiscoverScreen> createState() => _S4DiscoverScreenState();
 }
 
-class _DiscoverScreenState extends State<DiscoverScreen> {
-  late final TextEditingController _location;
-  String _category = 'interesting_places';
-  double _radiusKm = 10;
-  double _maxBudget = 200;
-  bool _loading = false;
-  String? _error;
-  bool _stale = false;
+class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
+  final TextEditingController _locationController =
+      TextEditingController();
+
+  String _category = 'all';
+  int _radiusMeters = 5000;
+
+  bool _isLoading = false;
+  String? _errorMessage;
   List<Activity> _activities = [];
-  List<Activity> _visible = [];
 
-  @override
-  void initState() {
-    super.initState();
-    _location = TextEditingController(text: widget.initialLocation);
-  }
+  Future<void> _searchActivities() async {
+    final location = _locationController.text.trim();
 
-  @override
-  void dispose() {
-    _location.dispose();
-    super.dispose();
-  }
-
-  Future<void> _search() async {
-    if (_location.text.trim().isEmpty) {
-      setState(() => _error = 'Enter a city or destination first.');
+    if (location.isEmpty) {
+      setState(() {
+        _errorMessage = 'Please enter a destination.';
+      });
       return;
     }
 
     setState(() {
-      _loading = true;
-      _error = null;
+      _isLoading = true;
+      _errorMessage = null;
+      _activities = [];
     });
 
     try {
       final result = await widget.service.search(
-        location: _location.text.trim(),
+        location: location,
         category: _category,
-        radiusMeters: (_radiusKm * 1000).round(),
+        radiusMeters: _radiusMeters,
       );
 
       if (!mounted) return;
 
       setState(() {
         _activities = result.activities;
-        _visible = result.activities;
-        _stale = result.isStale;
+        _isLoading = false;
       });
-      _applyBudget(_maxBudget);
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
+
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _errorMessage = error.toString();
+        _isLoading = false;
       });
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 
-  void _applyBudget(double maxCost) {
-    setState(() {
-      // Unknown prices remain visible rather than being treated as free.
-      _visible = _activities
-          .where((a) => a.cost == null || a.cost! <= maxCost)
-          .toList();
-    });
+  @override
+  void dispose() {
+    _locationController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Discover Activities')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            controller: _location,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _search(),
-            decoration: InputDecoration(
-              labelText: 'Destination',
-              hintText: 'e.g. San Juan, Puerto Rico',
-              prefixIcon: const Icon(Icons.location_on_outlined),
-              suffixIcon: IconButton(
-                onPressed: _loading ? null : _search,
-                icon: const Icon(Icons.search),
+      appBar: AppBar(
+        title: const Text('Discover Activities'),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Explore your destination',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          DropdownButtonFormField<String>(
-            value: _category,
-            decoration: const InputDecoration(
-              labelText: 'Activity Category',
-              border: OutlineInputBorder(),
-            ),
-            items: const [
-              DropdownMenuItem(
-                value: 'interesting_places',
-                child: Text('All Places'),
+              const SizedBox(height: 8),
+              const Text(
+                'Find attractions and activities near your trip location.',
               ),
-              DropdownMenuItem(value: 'cultural', child: Text('Culture')),
-              DropdownMenuItem(value: 'natural', child: Text('Nature')),
-              DropdownMenuItem(value: 'historic', child: Text('Historic')),
-              DropdownMenuItem(value: 'foods', child: Text('Food')),
-              DropdownMenuItem(
-                value: 'architecture',
-                child: Text('Architecture'),
+              const SizedBox(height: 20),
+
+              TextField(
+                controller: _locationController,
+                decoration: const InputDecoration(
+                  labelText: 'Destination',
+                  hintText: 'Example: Atlanta, Georgia',
+                  prefixIcon: Icon(Icons.location_on),
+                  border: OutlineInputBorder(),
+                ),
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _searchActivities(),
               ),
-            ],
-            onChanged: (value) {
-              if (value != null) {
-                setState(() => _category = value);
-              }
-            },
-          ),
 
-          const SizedBox(height: 12),
+              const SizedBox(height: 12),
 
-          Text('Search Radius: ${_radiusKm.toStringAsFixed(0)} km'),
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                decoration: const InputDecoration(
+                  labelText: 'Activity category',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'all',
+                    child: Text('All activities'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'culture',
+                    child: Text('Culture and history'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'nature',
+                    child: Text('Nature and outdoors'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'food',
+                    child: Text('Food'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'entertainment',
+                    child: Text('Entertainment'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'architecture',
+                    child: Text('Architecture'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      _category = value;
+                    });
+                  }
+                },
+              ),
 
-          Slider(
-            value: _radiusKm,
-            min: 1,
-            max: 30,
-            divisions: 29,
-            label: '${_radiusKm.toStringAsFixed(0)} km',
-            onChanged: (value) {
-              setState(() => _radiusKm = value);
-            },
-          ),
+              const SizedBox(height: 12),
 
-          FilledButton.icon(
-            onPressed: _loading ? null : _search,
-            icon: const Icon(Icons.explore),
-            label: const Text('Find Activities'),
-          ),
+              DropdownButtonFormField<int>(
+                initialValue: _radiusMeters,
+                decoration: const InputDecoration(
+                  labelText: 'Search radius',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 1000,
+                    child: Text('1 km'),
+                  ),
+                  DropdownMenuItem(
+                    value: 5000,
+                    child: Text('5 km'),
+                  ),
+                  DropdownMenuItem(
+                    value: 10000,
+                    child: Text('10 km'),
+                  ),
+                  DropdownMenuItem(
+                    value: 25000,
+                    child: Text('25 km'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      _radiusMeters = value;
+                    });
+                  }
+                },
+              ),
 
-          const SizedBox(height: 12),
+              const SizedBox(height: 16),
 
-          if (_loading) const LinearProgressIndicator(),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _isLoading ? null : _searchActivities,
+                  icon: const Icon(Icons.search),
+                  label: const Text('Find Activities'),
+                ),
+              ),
 
-          if (_error != null)
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_error!),
-                    TextButton.icon(
-                      onPressed: _search,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Try Again'),
+              const SizedBox(height: 20),
+
+              if (_isLoading)
+                const Expanded(
+                  child: Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              else if (_errorMessage != null)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      _errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.red),
                     ),
-                  ],
+                  ),
+                )
+              else if (_activities.isEmpty)
+                const Expanded(
+                  child: Center(
+                    child: Text(
+                      'Search for a destination to discover activities.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: _activities.length,
+                    separatorBuilder: (_, __) =>
+                        const Divider(),
+                    itemBuilder: (context, index) {
+                      final activity = _activities[index];
+
+                      return _buildActivityCard(activity);
+                    },
+                  ),
                 ),
-              ),
-            ),
-
-          if (_stale)
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.warning_amber),
-                title: Text('Showing Cached Results'),
-                subtitle: Text(
-                  'These results may be outdated. Verify details before booking.',
-                ),
-              ),
-            ),
-
-          if (_activities.isNotEmpty) ...[
-            Text(
-              'Budget Filter (unknown prices remain visible)',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-
-            Slider(
-              value: _maxBudget,
-              min: 0,
-              max: 500,
-              divisions: 50,
-              label: '\$${_maxBudget.toStringAsFixed(0)}',
-              onChanged: (value) {
-                setState(() => _maxBudget = value);
-                _applyBudget(value);
-              },
-            ),
-
-            Text('${_visible.length} activities found'),
-          ],
-
-          if (!_loading && _error == null && _activities.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 32),
-              child: Center(
-                child: Text('Search a destination to discover places.'),
-              ),
-            ),
-
-          if (_visible.isEmpty && _activities.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                'No activities match these filters. Try a larger budget or radius.',
-              ),
-            ),
-
-          ..._visible.map(_activityCard),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _activityCard(Activity activity) {
-    final status = activity.isAvailable == true
-        ? 'Available'
-        : activity.isAvailable == false
-            ? 'Reported unavailable'
-            : 'Verify availability';
+  Widget _buildActivityCard(Activity activity) {
+    final categoryText = activity.kinds.isEmpty
+        ? 'Activity'
+        : activity.kinds
+            .take(3)
+            .join(', ')
+            .replaceAll('_', ' ');
+
+    final distanceText = activity.distanceMeters == null
+        ? 'Distance unavailable'
+        : '${(activity.distanceMeters! / 1000).toStringAsFixed(1)} km away';
 
     return Card(
-      margin: const EdgeInsets.only(top: 10),
-      child: ListTile(
-        leading: const CircleAvatar(
-          child: Icon(Icons.place_outlined),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              activity.name,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(categoryText),
+            const SizedBox(height: 6),
+            Text(distanceText),
+            if (activity.description.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                activity.description,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              activity.cost == null
+                  ? 'Cost not provided'
+                  : '\$${activity.cost!.toStringAsFixed(2)}',
+            ),
+            if (activity.isAvailable != null)
+              Text(
+                activity.isAvailable!
+                    ? 'Availability: Available'
+                    : 'Availability: Unavailable',
+              ),
+          ],
         ),
-        title: Text(activity.name),
-        subtitle: Text(
-          '${activity.kinds.replaceAll('_', ' ')}\n'
-          '${activity.cost == null ? 'Price unavailable' : '\$${activity.cost!.toStringAsFixed(2)}'}'
-          ' · $status'
-          '${activity.distanceMeters == null ? '' : ' · ${(activity.distanceMeters! / 1000).toStringAsFixed(1)} km away'}',
-        ),
-        isThreeLine: true,
-        trailing: activity.isStale
-            ? const Icon(Icons.history, color: Colors.orange)
-            : const Icon(Icons.chevron_right),
       ),
     );
   }
