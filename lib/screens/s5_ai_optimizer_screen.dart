@@ -1,349 +1,180 @@
 import 'package:flutter/material.dart';
-import '../models/tropica_models.dart';
-import '../services/trip_optimizer.dart';
+import '../models/ai_suggestion_model.dart';
+import '../models/itinerary_item.dart';
+import '../services/ai_baseline_planner.dart';
+import '../services/gemini_ai_service.dart';
+import '../services/telemetry_service.dart';
 
-class S5AIOptimizerScreen extends StatefulWidget {
-  final List<PlanActivity> candidates;
-  final TripOptimizer optimizer;
+class S5AiOptimizerScreen extends StatefulWidget {
+  final String tripId;
+  final List<ItineraryItem> currentItems;
+  final Set<String> closedActivityIds;
+  final double maxBudget;
+  final bool hasStormAlert;
 
-  S5AIOptimizerScreen({
+  const S5AiOptimizerScreen({
     super.key,
-    required this.candidates,
-    TripOptimizer? optimizer,
-  }) : optimizer = optimizer ?? RuleBasedTripOptimizer();
+    required this.tripId,
+    required this.currentItems,
+    this.closedActivityIds = const {},
+    required this.maxBudget,
+    this.hasStormAlert = false,
+  });
 
   @override
-  State<S5AIOptimizerScreen> createState() =>
-      _S5AIOptimizerScreenState();
+  State<S5AiOptimizerScreen> createState() => _S5AiOptimizerScreenState();
 }
 
-class _S5AIOptimizerScreenState
-    extends State<S5AIOptimizerScreen> {
-  final TextEditingController _budgetController =
-      TextEditingController(text: '500');
+class _S5AiOptimizerScreenState extends State<S5AiOptimizerScreen> {
+  final _gemini = GeminiAiService();
+  final _baseline = AiBaselinePlanner();
+  final _telemetry = TelemetryService();
 
-  final Set<String> _selectedPreferences = {};
+  String _goal = 'cheapest';
+  bool _loading = false;
+  bool _simulateFailure = false; // Demo toggle for Test T7
+  List<AiSuggestionPlan> _plans = [];
 
-  TripPlan? _optimizedPlan;
-  String? _errorMessage;
-
-  bool _isOptimizing = false;
-
-  final List<String> _preferences = [
-    'Nature',
-    'Food',
-    'Culture',
-    'History',
-    'Adventure',
-    'Entertainment',
-    'Shopping',
-  ];
-
-  void _optimizeTrip() {
-    final budget = double.tryParse(_budgetController.text);
-
-    if (budget == null || budget < 0) {
-      setState(() {
-        _errorMessage = 'Please enter a valid budget.';
-        _optimizedPlan = null;
-      });
-      return;
-    }
-
-    if (widget.candidates.isEmpty) {
-      setState(() {
-        _errorMessage =
-            'No activities are available to optimize.';
-        _optimizedPlan = null;
-      });
-      return;
-    }
-
-    setState(() {
-      _isOptimizing = true;
-      _errorMessage = null;
-      _optimizedPlan = null;
-    });
-
+  Future<void> _runOptimizer() async {
+    setState(() => _loading = true);
     try {
-      // The optimizer returns a TripPlan synchronously.
-      final result = widget.optimizer.optimize(
-        candidates: widget.candidates,
-        budget: budget,
-        preferences: _selectedPreferences.toList(),
+      if (_simulateFailure) {
+        throw Exception('Simulated Gemini timeout / invalid closed venue');
+      }
+      final aiPlans = await _gemini.generatePlans(
+        items: widget.currentItems,
+        maxBudget: widget.maxBudget,
+        weatherSummary: widget.hasStormAlert ? 'Storm alert' : 'Clear',
+        goal: _goal,
       );
 
+      // Guard against AI suggesting a closed activity (Test T7 validation)
+      final validAiPlans = aiPlans.where((p) {
+        final selected = widget.currentItems
+            .where((item) => p.itemIds.contains(item.id));
+        return !selected.any((item) =>
+            item.activityId != null &&
+            widget.closedActivityIds.contains(item.activityId));
+      }).toList();
+
+      if (validAiPlans.isEmpty) {
+        throw Exception('AI suggested closed venue — triggering fallback');
+      }
+
       setState(() {
-        _optimizedPlan = result;
-        _isOptimizing = false;
+        _plans = validAiPlans;
+        _loading = false;
       });
-    } catch (error) {
+    } catch (_) {
+      // Automatic privacy-safe fallback to Marquez's deterministic rule-based planner
+      final safePlan = _baseline.generateBaselinePlan(
+        items: widget.currentItems,
+        closedActivityIds: widget.closedActivityIds,
+        maxBudget: widget.maxBudget,
+        hasStormAlert: widget.hasStormAlert,
+        planId: 'plan_fallback',
+        label: 'Rule-Based Fallback Plan (Safe)',
+      );
       setState(() {
-        _errorMessage = 'Optimization failed: $error';
-        _isOptimizing = false;
+        _plans = [safePlan];
+        _loading = false;
       });
     }
-  }
-
-  String _formatTime(int minutes) {
-    final hour = minutes ~/ 60;
-    final minute = minutes % 60;
-
-    final period = hour >= 12 ? 'PM' : 'AM';
-    final displayHour = hour % 12 == 0 ? 12 : hour % 12;
-
-    return '$displayHour:${minute.toString().padLeft(2, '0')} $period';
-  }
-
-  @override
-  void dispose() {
-    _budgetController.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final baselineCost =
+        widget.currentItems.fold<double>(0, (s, i) => s + i.cost);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('AI Trip Optimizer'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Build Your Ideal Trip',
-                style: TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              const Text(
-                'Customize your preferences and let the optimizer '
-                'create a plan that works for your budget.',
-              ),
-
-              const SizedBox(height: 24),
-
-              const Text(
-                'Your Budget',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              TextField(
-                controller: _budgetController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  prefixText: '\$ ',
-                  hintText: 'Enter your budget',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              const Text(
-                'What Are You Interested In?',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _preferences.map((preference) {
-                  final selected =
-                      _selectedPreferences.contains(preference);
-
-                  return FilterChip(
-                    label: Text(preference),
-                    selected: selected,
-                    onSelected: (isSelected) {
-                      setState(() {
-                        if (isSelected) {
-                          _selectedPreferences.add(preference);
-                        } else {
-                          _selectedPreferences.remove(preference);
-                        }
-                      });
-                    },
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 24),
-
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed:
-                      _isOptimizing ? null : _optimizeTrip,
-                  icon: const Icon(Icons.auto_awesome),
-                  label: const Text('Optimize My Trip'),
-                ),
-              ),
-
-              if (_isOptimizing) ...[
-                const SizedBox(height: 20),
-                const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Text('Creating your itinerary...'),
-                  ),
-                ),
-              ],
-
-              if (_errorMessage != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  _errorMessage!,
-                  style: const TextStyle(
-                    color: Colors.red,
-                  ),
-                ),
-              ],
-
-              if (_optimizedPlan != null) ...[
-                const SizedBox(height: 28),
-                _buildPlanResults(_optimizedPlan!),
-              ],
+      appBar: AppBar(title: const Text('AI Trip Optimizer')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'cheapest', label: Text('Cheapest')),
+              ButtonSegment(value: 'coverage', label: Text('Most Coverage')),
             ],
+            selected: {_goal},
+            onSelectionChanged: (v) => setState(() => _goal = v.first),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPlanResults(TripPlan plan) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Divider(),
-
-        const Text(
-          'Your Optimized Itinerary',
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.bold,
+          SwitchListTile(
+            title: const Text('Simulate AI Failure / Closed Venue (Test T7)'),
+            value: _simulateFailure,
+            onChanged: (v) => setState(() => _simulateFailure = v),
           ),
-        ),
-
-        const SizedBox(height: 12),
-
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  plan.name,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  'Total Cost: '
-                  '\$${plan.totalCost.toStringAsFixed(2)}',
-                ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  'Preference Coverage: '
-                  '${(plan.preferenceCoverage * 100).toStringAsFixed(0)}%',
-                ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  plan.feasible
-                      ? 'Budget Status: Within Budget'
-                      : 'Budget Status: Some Activities Excluded',
-                  style: TextStyle(
-                    color: plan.feasible
-                        ? Colors.green
-                        : Colors.orange,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(plan.explanation),
-
-                if (plan.isFallback) ...[
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Fallback Plan',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.auto_awesome),
+            label: Text(_loading ? 'Optimizing...' : 'Generate Optimized Plans'),
+            onPressed: _loading ? null : _runOptimizer,
           ),
-        ),
-
-        const SizedBox(height: 16),
-
-        const Text(
-          'Planned Activities',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        if (plan.activities.isEmpty)
-          const Text('No activities were selected.')
-        else
-          ...plan.activities.map((activity) {
+          const SizedBox(height: 16),
+          ..._plans.map((plan) {
+            final costDelta = plan.totalCost - baselineCost;
             return Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                  child: Icon(Icons.place),
-                ),
-                title: Text(activity.name),
-                subtitle: Text(
-                  'Day ${activity.day} • '
-                  '${_formatTime(activity.startMinutes)} • '
-                  '${activity.durationMinutes} minutes',
-                ),
-                trailing: Text(
-                  '\$${activity.cost.toStringAsFixed(2)}',
+              color: plan.isFallbackRuleBased ? Colors.amber.shade50 : null,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            plan.label,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        if (plan.isFallbackRuleBased)
+                          const Chip(label: Text('Rule-Based Fallback')),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Total: \$${plan.totalCost.toStringAsFixed(0)} '
+                      '(${costDelta >= 0 ? "+" : ""}\$${costDelta.toStringAsFixed(0)} vs current) • '
+                      '${plan.activityCount} activities',
+                    ),
+                    const SizedBox(height: 6),
+                    Text(plan.rationale),
+                    if (plan.packingAdditions.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Packing additions: ${plan.packingAdditions.join(", ")}',
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton(
+                        onPressed: () async {
+                          await _telemetry.logAiPlanAccepted(
+                            widget.tripId,
+                            plan.id,
+                          );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Applied ${plan.label} to trip!'),
+                              ),
+                            );
+                          }
+                        },
+                        child: const Text('Accept Plan'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             );
           }),
-      ],
+        ],
+      ),
     );
   }
 }
