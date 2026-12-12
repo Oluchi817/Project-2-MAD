@@ -3,98 +3,96 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class WeatherReport {
-  final double tempFahrenheit;
-  final int weatherCode;
-  final bool isStormAlert;
-  final bool isStale;
-  final String summary;
+  final double maxTempC;
+  final int precipitationProb;
+  final bool hasStormAlert;
+  final bool isFromCache;
 
   const WeatherReport({
-    required this.tempFahrenheit,
-    required this.weatherCode,
-    required this.isStormAlert,
-    required this.isStale,
-    required this.summary,
+    required this.maxTempC,
+    required this.precipitationProb,
+    required this.hasStormAlert,
+    this.isFromCache = false,
   });
 
+  String get bannerText {
+    final alert = hasStormAlert
+        ? 'Storm warning (${precipitationProb}% rain)'
+        : 'Clear/Mild (${maxTempC.toStringAsFixed(0)}°C, ${precipitationProb}% rain)';
+    return isFromCache ? '$alert • Offline cache (may be outdated)' : alert;
+  }
+
   Map<String, dynamic> toJson() => {
-        'tempFahrenheit': tempFahrenheit,
-        'weatherCode': weatherCode,
-        'isStormAlert': isStormAlert,
-        'summary': summary,
+        'maxTempC': maxTempC,
+        'precipitationProb': precipitationProb,
+        'hasStormAlert': hasStormAlert,
       };
 
   factory WeatherReport.fromJson(
     Map<String, dynamic> map, {
-    required bool isStale,
-  }) {
-    return WeatherReport(
-      tempFahrenheit: (map['tempFahrenheit'] as num?)?.toDouble() ?? 78.0,
-      weatherCode: (map['weatherCode'] as num?)?.toInt() ?? 0,
-      isStormAlert: map['isStormAlert'] as bool? ?? false,
-      isStale: isStale,
-      summary: map['summary'] as String? ?? 'Clear skies',
-    );
-  }
+    bool isFromCache = false,
+  }) =>
+      WeatherReport(
+        maxTempC: (map['maxTempC'] ?? 24.0).toDouble(),
+        precipitationProb: (map['precipitationProb'] ?? 10) as int,
+        hasStormAlert: (map['hasStormAlert'] ?? false) as bool,
+        isFromCache: isFromCache,
+      );
 }
 
 class WeatherService {
-  static const _cachePrefix = 'weather_cache_';
+  static const _cachePrefix = 'cached_weather_';
 
   Future<WeatherReport> fetchForecast({
-    required String tripId,
-    double latitude = 18.4655,
-    double longitude = -66.1057,
+    required String destinationKey,
+    double latitude = 38.7223, // Lisbon default
+    double longitude = -9.1393,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    final cacheKey = '$_cachePrefix$tripId';
+    final cacheKey = '$_cachePrefix$destinationKey';
 
     try {
       final uri = Uri.parse(
         'https://api.open-meteo.com/v1/forecast'
         '?latitude=$latitude&longitude=$longitude'
-        '&current=temperature_2m,weather_code'
-        '&temperature_unit=fahrenheit',
+        '&daily=temperature_2m_max,precipitation_probability_max,weather_code'
+        '&forecast_days=3&timezone=auto',
       );
-      final response = await http.get(uri).timeout(const Duration(seconds: 6));
-
-      if (response.statusCode == 200) {
-        final body = jsonDecode(response.body) as Map<String, dynamic>;
-        final current = body['current'] as Map<String, dynamic>;
-        final temp = (current['temperature_2m'] as num).toDouble();
-        final code = (current['weather_code'] as num).toInt();
-        final storm = code >= 80;
+      final res = await http.get(uri).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final daily = data['daily'] as Map<String, dynamic>;
+        final maxTemp = ((daily['temperature_2m_max'] as List).first as num).toDouble();
+        final precip = ((daily['precipitation_probability_max'] as List).first as num).toInt();
+        final code = ((daily['weather_code'] as List).first as num).toInt();
+        final storm = precip >= 65 || code >= 80;
 
         final report = WeatherReport(
-          tempFahrenheit: temp,
-          weatherCode: code,
-          isStormAlert: storm,
-          isStale: false,
-          summary: storm
-              ? 'Storm / Heavy Rain Alert (${temp.round()}°F)'
-              : 'Good Travel Weather (${temp.round()}°F)',
+          maxTempC: maxTemp,
+          precipitationProb: precip,
+          hasStormAlert: storm,
+          isFromCache: false,
         );
         await prefs.setString(cacheKey, jsonEncode(report.toJson()));
         return report;
       }
     } catch (_) {
-      // Offline/API down -> fall through to cached forecast
+      // Fall through to cached offline weather
     }
 
     final cachedRaw = prefs.getString(cacheKey);
     if (cachedRaw != null) {
       return WeatherReport.fromJson(
         jsonDecode(cachedRaw) as Map<String, dynamic>,
-        isStale: true,
+        isFromCache: true,
       );
     }
 
     return const WeatherReport(
-      tempFahrenheit: 80.0,
-      weatherCode: 1,
-      isStormAlert: false,
-      isStale: true,
-      summary: 'Offline default forecast (80°F)',
+      maxTempC: 22.0,
+      precipitationProb: 20,
+      hasStormAlert: false,
+      isFromCache: true,
     );
   }
 }
