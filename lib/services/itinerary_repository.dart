@@ -7,16 +7,14 @@ class ItineraryRepository {
   ItineraryRepository({FirebaseFirestore? firestore})
       : _db = firestore ?? FirebaseFirestore.instance;
 
-  CollectionReference> _itemsRef(
-    String tripId,
-    String dayId,
-  ) =>
-      _db
-          .collection('trips')
-          .doc(tripId)
-          .collection('days')
-          .doc(dayId)
-          .collection('items');
+  CollectionReference _itemsRef(String tripId, String dayId) {
+    return _db
+        .collection('trips')
+        .doc(tripId)
+        .collection('days')
+        .doc(dayId)
+        .collection('items');
+  }
 
   /// Challenge 3: Real-time stream of nested day items ordered by `order`
   Stream<List<ItineraryItem>> watchDayItems(String tripId, String dayId) {
@@ -24,7 +22,8 @@ class ItineraryRepository {
         .orderBy('order')
         .snapshots()
         .map((snap) => snap.docs
-            .map((doc) => ItineraryItem.fromMap(doc.data(), doc.id))
+            .map((doc) => ItineraryItem.fromMap(
+                doc.data() as Map<String, dynamic>, doc.id))
             .toList());
   }
 
@@ -37,7 +36,7 @@ class ItineraryRepository {
     await _itemsRef(tripId, dayId).doc(item.id).set(item.toMap());
   }
 
-  /// Challenge 1: Update ONLY the moved item's `order` field (avoids rewriting whole list)
+  /// Challenge 1: Update ONLY the moved item's `order` field
   Future<void> reorderSingleItem({
     required String tripId,
     required String dayId,

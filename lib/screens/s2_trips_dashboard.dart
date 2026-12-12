@@ -1,28 +1,34 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import '../models/trip_models.dart';
+import '../models/trip_model.dart';
 import '../services/auth_service.dart';
 import '../services/remote_config_service.dart';
+import '../services/telemetry_service.dart';
 import 's1_auth_screen.dart';
 import 's3_itinerary_screen.dart';
 
-class S2TripsDashboard extends StatelessWidget {
+class S2TripsDashboard extends StatefulWidget {
   const S2TripsDashboard({super.key});
 
-  Future<void> _showCreateTripDialog(BuildContext context, User user) async {
+  @override
+  State<S2TripsDashboard> createState() => _S2TripsDashboardState();
+}
+
+class _S2TripsDashboardState extends State<S2TripsDashboard> {
+  final _db = FirebaseFirestore.instance;
+  final _auth = AuthService();
+  final _telemetry = TelemetryService();
+
+  Future<void> _showCreateTripDialog(String uid) async {
     final titleCtrl = TextEditingController();
     final destCtrl = TextEditingController();
-    final budgetCtrl = TextEditingController(text: '1200');
-    final startDate = DateTime.now().add(const Duration(days: 14));
+    final budgetCtrl = TextEditingController(text: '1500');
 
-    await showDialog(
+    await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Create New Trip'),
+        title: const Text('New Trip'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -37,7 +43,7 @@ class S2TripsDashboard extends StatelessWidget {
             TextField(
               controller: budgetCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Budget (\$)'),
+              decoration: const InputDecoration(labelText: 'Budget (USD)'),
             ),
           ],
         ),
@@ -46,33 +52,27 @@ class S2TripsDashboard extends StatelessWidget {
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
-          FilledButton(
+          ElevatedButton(
             onPressed: () async {
-              if (titleCtrl.text.trim().isEmpty) return;
-              final tripRef =
-                  FirebaseFirestore.instance.collection('trips').doc();
+              final doc = _db.collection('trips').doc();
+              final now = DateTime.now();
               final trip = Trip(
-                id: tripRef.id,
-                title: titleCtrl.text.trim(),
+                id: doc.id,
+                title: titleCtrl.text.trim().isEmpty
+                    ? 'Tropical Getaway'
+                    : titleCtrl.text.trim(),
                 destination: destCtrl.text.trim().isEmpty
-                    ? 'San Juan, PR'
+                    ? 'Lisbon'
                     : destCtrl.text.trim(),
-                startDate: startDate,
-                endDate: startDate.add(const Duration(days: 3)),
-                budget: double.tryParse(budgetCtrl.text) ?? 1200.0,
-                ownerId: user.uid,
-                members: [user.uid],
-                roles: {user.uid: 'owner'},
+                startDate: now,
+                endDate: now.add(const Duration(days: 3)),
+                budget: double.tryParse(budgetCtrl.text) ?? 1500.0,
+                ownerId: uid,
+                members: [uid],
+                roles: {uid: 'owner'},
               );
-              await tripRef.set(trip.toMap());
-              await tripRef.collection('days').doc('day_1').set({
-                'dayNumber': 1,
-                'label': 'Day 1',
-              });
-              await FirebaseAnalytics.instance.logEvent(
-                name: 'trip_created',
-                parameters: {'destination': trip.destination},
-              );
+              await doc.set(trip.toMap());
+              await _telemetry.logTripCreated(trip.id, trip.destination);
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Create'),
@@ -84,92 +84,97 @@ class S2TripsDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser!;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     final rc = RemoteConfigService.instance;
-
-    final tripsQuery = FirebaseFirestore.instance
-        .collection('trips')
-        .where('members', arrayContains: user.uid)
-        .orderBy('startDate');
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('My Trips (${rc.seasonalTheme.toUpperCase()})'),
+        title: const Text('My Trips'),
         actions: [
           IconButton(
-            tooltip: 'Private Preferences',
+            tooltip: 'Account & Preferences',
             icon: const Icon(Icons.tune),
-            onPressed: () => showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              builder: (_) => PrivatePreferencesSheet(uid: user.uid),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const S1AuthScreen()),
             ),
-          ),
-          IconButton(
-            tooltip: 'Verify Crashlytics Test Crash',
-            icon: const Icon(Icons.bug_report_outlined),
-            onPressed: () => FirebaseCrashlytics.instance.crash(),
           ),
           IconButton(
             tooltip: 'Sign Out',
             icon: const Icon(Icons.logout),
-            onPressed: () => AuthService().signOut(),
+            onPressed: _auth.signOut,
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCreateTripDialog(context, user),
+        onPressed: () => _showCreateTripDialog(uid),
         icon: const Icon(Icons.add),
         label: const Text('New Trip'),
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: tripsQuery.snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text('Error loading trips: ${snapshot.error}'),
-              ),
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final trips = snapshot.data!.docs.map(Trip.fromDoc).toList();
-          if (trips.isEmpty) {
-            return const Center(
-              child: Text('No trips yet. Tap "+ New Trip" to start planning!'),
-            );
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: trips.length,
-            itemBuilder: (context, i) {
-              final trip = trips[i];
-              final role = trip.roles[user.uid] ?? 'viewer';
-              return Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  title: Text(
-                    trip.title,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    '${trip.destination} • ${DateFormat.yMMMd().format(trip.startDate)} • Budget: \$${trip.budget.toStringAsFixed(0)}',
-                  ),
-                  trailing: Chip(label: Text(role.toUpperCase())),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => S3ItineraryScreen(trip: trip),
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        },
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: Colors.teal.shade50,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(
+              'Season: ${rc.seasonalTheme} • AI Optimizer: ${rc.isAiOptimizerEnabled ? "ON" : "OFF"}',
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: _db
+                  .collection('trips')
+                  .where('members', arrayContains: uid)
+                  .orderBy('startDate')
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final docs = snapshot.data?.docs ?? [];
+                if (docs.isEmpty) {
+                  return const Center(
+                    child: Text('No trips yet. Tap "+ New Trip" to start!'),
+                  );
+                }
+                return ListView.builder(
+                  itemCount: docs.length,
+                  itemBuilder: (context, index) {
+                    final trip = Trip.fromMap(
+                      docs[index].data() as Map<String, dynamic>,
+                      docs[index].id,
+                    );
+                    final role = trip.roles[uid] ?? 'viewer';
+                    return Card(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: ListTile(
+                        title: Text(trip.title),
+                        subtitle: Text(
+                          '${trip.destination} • \$${trip.budget.toStringAsFixed(0)} • Role: $role',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => S3ItineraryScreen(
+                              tripId: trip.id,
+                              currentUid: uid,
+                              isViewer: role == 'viewer',
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
