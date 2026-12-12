@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can read/write only their own profile & private preferences
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /preferences/{prefId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Base trip & nested subcollection access (Oluchi will extend with Owner/Editor/Viewer RBAC)
+    match /trips/{tripId} {
+      allow read, write: if request.auth != null
+        && request.auth.uid in resource.data.members;
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.ownerId;
+
+      match /days/{dayId}/items/{itemId} {
+        allow read, write: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/trips/$(tripId)).data.members;
+      }
+    }
+
+    // Shared activities catalog (read-only for signed-in users)
+    match /activities/{activityId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}
