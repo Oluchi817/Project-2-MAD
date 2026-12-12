@@ -1,31 +1,80 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users can read/write only their own profile & private preferences
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function tripData(tripId) {
+      return get(/databases/$(database)/documents/trips/$(tripId)).data;
+    }
+
+    function isTripMember(tripId) {
+      return isSignedIn() && request.auth.uid in tripData(tripId).members;
+    }
+
+    function tripRole(tripId) {
+      return tripData(tripId).roles[request.auth.uid];
+    }
+
+    function canEditTrip(tripId) {
+      return isTripMember(tripId) && (tripRole(tripId) == 'owner' || tripRole(tripId) == 'editor');
+    }
+
+    function isTripOwner(tripId) {
+      return isTripMember(tripId) && tripRole(tripId) == 'owner';
+    }
+
+    // Users & private preferences
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
 
       match /preferences/{prefId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read, write: if isSignedIn() && request.auth.uid == userId;
       }
     }
 
-    // Base trip & nested subcollection access (Oluchi will extend with Owner/Editor/Viewer RBAC)
+    // Trips & Role-Based Access Control (Owner / Editor / Viewer)
     match /trips/{tripId} {
-      allow read, write: if request.auth != null
-        && request.auth.uid in resource.data.members;
-      allow create: if request.auth != null
-        && request.auth.uid == request.resource.data.ownerId;
+      allow read: if isSignedIn() && request.auth.uid in resource.data.members;
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.ownerId;
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.members
+        && (resource.data.roles[request.auth.uid] == 'owner'
+            || (resource.data.roles[request.auth.uid] == 'editor'
+                && request.resource.data.roles == resource.data.roles
+                && request.resource.data.members == resource.data.members));
+      allow delete: if isSignedIn() && resource.data.roles[request.auth.uid] == 'owner';
 
       match /days/{dayId}/items/{itemId} {
-        allow read, write: if request.auth != null
-          && request.auth.uid in get(/databases/$(database)/documents/trips/$(tripId)).data.members;
+        allow read: if isTripMember(tripId);
+        allow write: if canEditTrip(tripId);
+      }
+
+      match /invites/{inviteId} {
+        allow read: if isTripMember(tripId);
+        allow write: if isTripOwner(tripId);
+      }
+
+      match /checklists/{listId} {
+        allow read: if isTripMember(tripId);
+        allow write: if canEditTrip(tripId);
+
+        match /packing_items/{itemId} {
+          allow read: if isTripMember(tripId);
+          allow write: if canEditTrip(tripId);
+        }
+      }
+
+      match /ai_suggestions/{planId} {
+        allow read: if isTripMember(tripId);
+        allow write: if canEditTrip(tripId);
       }
     }
 
-    // Shared activities catalog (read-only for signed-in users)
+    // Shared activities catalog
     match /activities/{activityId} {
-      allow read: if request.auth != null;
+      allow read: if isSignedIn();
       allow write: if false;
     }
   }
