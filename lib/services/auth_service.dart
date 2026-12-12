@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import '../models/trip_models.dart';
+import '../models/app_user.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -10,80 +9,61 @@ class AuthService {
   Stream<User?> get authStateChanges => _auth.authStateChanges();
   User? get currentUser => _auth.currentUser;
 
-  Future<UserCredential> signInWithEmail(String email, String password) async {
-    final cred = await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-    await _ensureUserProfile(cred.user!);
-    return cred;
-  }
-
-  Future<UserCredential> registerWithEmail(
-    String name,
-    String email,
-    String password,
-  ) async {
+  Future<UserCredential> signUpWithEmail({
+    required String email,
+    required String password,
+    required String displayName,
+  }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
-    await cred.user!.updateDisplayName(name.trim());
-    await _ensureUserProfile(cred.user!, overrideName: name.trim());
-    return cred;
-  }
-
-  Future<UserCredential?> signInWithGoogle() async {
-    await GoogleSignIn.instance.initialize();
-    final googleUser = await GoogleSignIn.instance.authenticate();
-    final googleAuth = googleUser.authentication;
-    final credential = GoogleAuthProvider.credential(
-      idToken: googleAuth.idToken,
+    await cred.user?.updateDisplayName(displayName);
+    final appUser = AppUser(
+      uid: cred.user!.uid,
+      displayName: displayName,
+      email: email.trim(),
     );
-    final cred = await _auth.signInWithCredential(credential);
-    await _ensureUserProfile(cred.user!);
+    await _db.collection('users').doc(cred.user!.uid).set(appUser.toMap());
     return cred;
   }
 
-  Future<void> sendPasswordReset(String email) async {
-    await _auth.sendPasswordResetEmail(email: email.trim());
+  Future<UserCredential> signInWithEmail(String email, String password) {
+    return _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
   }
 
-  Future<void> signOut() async {
-    await GoogleSignIn.instance.signOut();
-    await _auth.signOut();
-  }
-
-  Future<void> _ensureUserProfile(User user, {String? overrideName}) async {
-    final docRef = _db.collection('users').doc(user.uid);
-    final snap = await docRef.get();
-    if (!snap.exists) {
-      final profile = AppUser(
-        uid: user.uid,
-        name: overrideName ?? user.displayName ?? 'Traveler',
-        email: user.email ?? '',
-        photoUrl: user.photoURL,
-      );
-      await docRef.set(profile.toMap());
+  Future<UserCredential> signInWithGoogle() async {
+    final provider = GoogleAuthProvider();
+    final cred = await _auth.signInWithProvider(provider);
+    if (cred.user != null) {
+      await _db.collection('users').doc(cred.user!.uid).set({
+        'uid': cred.user!.uid,
+        'displayName': cred.user!.displayName ?? 'Traveler',
+        'email': cred.user!.email ?? '',
+        'photoUrl': cred.user!.photoURL,
+      }, SetOptions(merge: true));
     }
+    return cred;
   }
 
-  Future<UserPreferences> getPrivatePreferences(String uid) async {
-    final doc = await _db
-        .collection('users')
-        .doc(uid)
-        .collection('preferences')
-        .doc('private')
-        .get();
-    return UserPreferences.fromMap(doc.data());
+  Future<void> sendPasswordReset(String email) {
+    return _auth.sendPasswordResetEmail(email: email.trim());
   }
 
-  Future<void> savePrivatePreferences(String uid, UserPreferences prefs) async {
+  Future<void> savePrivatePreferences(
+    String uid,
+    UserPreferences prefs,
+  ) async {
     await _db
         .collection('users')
         .doc(uid)
         .collection('preferences')
-        .doc('private')
+        .doc('settings')
         .set(prefs.toMap(), SetOptions(merge: true));
   }
+
+  Future<void> signOut() => _auth.signOut();
 }
