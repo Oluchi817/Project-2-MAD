@@ -16,9 +16,10 @@ Future<void> main() async {
   );
 
   // Enable Firestore offline persistence (Challenge 3)
-  FirebaseFirestore.instance.settings = const Settings(
-    persistenceEnabled: true,
-  );
+ FirebaseFirestore.instance.settings = const Settings(
+  persistenceEnabled: true,
+  cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+);
 
   // Wire Crashlytics error handlers
   FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
