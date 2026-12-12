@@ -50,20 +50,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCJqzfwGqXO1p--KjJwaiVONhotGg2mmhk',
-    appId: '1:47870117885:web:201e6b6dc2900db15e3b94',
-    messagingSenderId: '47870117885',
-    projectId: 'inclass13-auth-64e6b',
-    authDomain: 'inclass13-auth-64e6b.firebaseapp.com',
-    storageBucket: 'inclass13-auth-64e6b.firebasestorage.app',
-    measurementId: 'G-Q4GVX6VDCL',
+    apiKey: 'AIzaSyBBB0MgBI0do_ff6fSh6guZLvUsdY8efok',
+    appId: '1:647066696238:web:96646a546ec9130aff7dbf',
+    messagingSenderId: '647066696238',
+    projectId: 'mad-tropica-guide',
+    authDomain: 'mad-tropica-guide.firebaseapp.com',
+    storageBucket: 'mad-tropica-guide.firebasestorage.app',
+    measurementId: 'G-DSHTKD711J',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAMEs99Iv6PFnMRjiDfEZM5D0P-h1QgENo',
-    appId: '1:47870117885:android:70391abe2711c9b15e3b94',
-    messagingSenderId: '47870117885',
-    projectId: 'inclass13-auth-64e6b',
-    storageBucket: 'inclass13-auth-64e6b.firebasestorage.app',
+    apiKey: 'AIzaSyDq-QeyePFsOpd9pstvOfvCb5V9i67avP4',
+    appId: '1:647066696238:android:8e63ce876a6f32faff7dbf',
+    messagingSenderId: '647066696238',
+    projectId: 'mad-tropica-guide',
+    storageBucket: 'mad-tropica-guide.firebasestorage.app',
   );
 }
