@@ -18,7 +18,10 @@ class AiBaselinePlanner {
   }) {
     // 1. Filter out closed venues
     final openItems = items
-        .where((i) => i.activityId == null || !closedActivityIds.contains(i.activityId))
+        .where(
+          (i) =>
+              i.activityId == null || !closedActivityIds.contains(i.activityId),
+        )
         .toList();
 
     // 2. Sort chronologically
@@ -27,7 +30,9 @@ class AiBaselinePlanner {
     // 3. Remove time overlaps
     final nonOverlapping = <ItineraryItem>[];
     for (final candidate in openItems) {
-      final collides = nonOverlapping.any((kept) => kept.overlapsWith(candidate));
+      final collides = nonOverlapping.any(
+        (kept) => kept.overlapsWith(candidate),
+      );
       if (!collides) {
         nonOverlapping.add(candidate);
       }

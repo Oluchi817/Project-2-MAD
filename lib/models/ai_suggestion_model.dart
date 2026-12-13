@@ -20,14 +20,14 @@ class AiSuggestionPlan {
   });
 
   Map<String, dynamic> toMap() => {
-        'label': label,
-        'itemIds': itemIds,
-        'packingAdditions': packingAdditions,
-        'totalCost': totalCost,
-        'activityCount': activityCount,
-        'rationale': rationale,
-        'isFallbackRuleBased': isFallbackRuleBased,
-      };
+    'label': label,
+    'itemIds': itemIds,
+    'packingAdditions': packingAdditions,
+    'totalCost': totalCost,
+    'activityCount': activityCount,
+    'rationale': rationale,
+    'isFallbackRuleBased': isFallbackRuleBased,
+  };
 
   factory AiSuggestionPlan.fromMap(Map<String, dynamic> map, String id) =>
       AiSuggestionPlan(

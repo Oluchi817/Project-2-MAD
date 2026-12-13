@@ -9,10 +9,12 @@ class RemoteConfigService {
   final FirebaseRemoteConfig _rc = FirebaseRemoteConfig.instance;
 
   Future<void> init() async {
-    await _rc.setConfigSettings(RemoteConfigSettings(
-      fetchTimeout: const Duration(seconds: 10),
-      minimumFetchInterval: Duration.zero,
-    ));
+    await _rc.setConfigSettings(
+      RemoteConfigSettings(
+        fetchTimeout: const Duration(seconds: 10),
+        minimumFetchInterval: Duration.zero,
+      ),
+    );
     await _rc.setDefaults(const {
       'enable_ai_optimizer': true,
       'seasonal_theme': 'Tropical Summer',

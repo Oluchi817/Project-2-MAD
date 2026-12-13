@@ -1,4 +1,3 @@
-
 class Activity {
   final String id;
   final String name;
@@ -49,10 +48,7 @@ class DiscoverSearchResult {
   final List<Activity> activities;
   final bool isStale;
 
-  const DiscoverSearchResult({
-    required this.activities,
-    this.isStale = false,
-  });
+  const DiscoverSearchResult({required this.activities, this.isStale = false});
 }
 
 class PlanActivity {

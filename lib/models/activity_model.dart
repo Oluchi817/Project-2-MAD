@@ -24,25 +24,25 @@ class Activity {
   bool get isStale => DateTime.now().difference(cachedAt).inHours >= 24;
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'category': category,
-        'status': status,
-        'cost': cost,
-        'openingHours': openingHours,
-        'tags': tags,
-        'cachedAt': Timestamp.fromDate(cachedAt),
-      };
+    'name': name,
+    'category': category,
+    'status': status,
+    'cost': cost,
+    'openingHours': openingHours,
+    'tags': tags,
+    'cachedAt': Timestamp.fromDate(cachedAt),
+  };
 
   factory Activity.fromMap(Map<String, dynamic> map, String id) => Activity(
-        id: id,
-        name: map['name'] ?? '',
-        category: map['category'] ?? 'culture',
-        status: map['status'] ?? 'open',
-        cost: (map['cost'] ?? 0).toDouble(),
-        openingHours: map['openingHours'] ?? '09:00-18:00',
-        tags: List<String>.from(map['tags'] ?? []),
-        cachedAt: map['cachedAt'] != null
-            ? (map['cachedAt'] as Timestamp).toDate()
-            : DateTime.now(),
-      );
+    id: id,
+    name: map['name'] ?? '',
+    category: map['category'] ?? 'culture',
+    status: map['status'] ?? 'open',
+    cost: (map['cost'] ?? 0).toDouble(),
+    openingHours: map['openingHours'] ?? '09:00-18:00',
+    tags: List<String>.from(map['tags'] ?? []),
+    cachedAt: map['cachedAt'] != null
+        ? (map['cachedAt'] as Timestamp).toDate()
+        : DateTime.now(),
+  );
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,21 +24,20 @@ class WeatherReport {
   }
 
   Map<String, dynamic> toJson() => {
-        'maxTempC': maxTempC,
-        'precipitationProb': precipitationProb,
-        'hasStormAlert': hasStormAlert,
-      };
+    'maxTempC': maxTempC,
+    'precipitationProb': precipitationProb,
+    'hasStormAlert': hasStormAlert,
+  };
 
   factory WeatherReport.fromJson(
     Map<String, dynamic> map, {
     bool isFromCache = false,
-  }) =>
-      WeatherReport(
-        maxTempC: (map['maxTempC'] ?? 24.0).toDouble(),
-        precipitationProb: (map['precipitationProb'] ?? 10) as int,
-        hasStormAlert: (map['hasStormAlert'] ?? false) as bool,
-        isFromCache: isFromCache,
-      );
+  }) => WeatherReport(
+    maxTempC: (map['maxTempC'] ?? 24.0).toDouble(),
+    precipitationProb: (map['precipitationProb'] ?? 10) as int,
+    hasStormAlert: (map['hasStormAlert'] ?? false) as bool,
+    isFromCache: isFromCache,
+  );
 }
 
 class WeatherService {
@@ -62,8 +62,11 @@ class WeatherService {
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         final daily = data['daily'] as Map<String, dynamic>;
-        final maxTemp = ((daily['temperature_2m_max'] as List).first as num).toDouble();
-        final precip = ((daily['precipitation_probability_max'] as List).first as num).toInt();
+        final maxTemp = ((daily['temperature_2m_max'] as List).first as num)
+            .toDouble();
+        final precip =
+            ((daily['precipitation_probability_max'] as List).first as num)
+                .toInt();
         final code = ((daily['weather_code'] as List).first as num).toInt();
         final storm = precip >= 65 || code >= 80;
 

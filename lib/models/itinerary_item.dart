@@ -29,16 +29,16 @@ class ItineraryItem {
       startMinutes < other.endMinutes && other.startMinutes < endMinutes;
 
   Map<String, dynamic> toMap() => {
-        'dayId': dayId,
-        'activityId': activityId,
-        'title': title,
-        'startMinutes': startMinutes,
-        'durationMinutes': durationMinutes,
-        'cost': cost,
-        'order': order,
-        'version': version,
-        'updatedBy': updatedBy,
-      };
+    'dayId': dayId,
+    'activityId': activityId,
+    'title': title,
+    'startMinutes': startMinutes,
+    'durationMinutes': durationMinutes,
+    'cost': cost,
+    'order': order,
+    'version': version,
+    'updatedBy': updatedBy,
+  };
 
   factory ItineraryItem.fromMap(Map<String, dynamic> map, String id) =>
       ItineraryItem(

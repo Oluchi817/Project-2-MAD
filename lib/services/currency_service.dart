@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,7 +60,8 @@ class CurrencyService {
       // Fall through to cached or static rate
     }
 
-    final cachedRate = prefs.getDouble(cacheKey) ?? _defaultFallbackRates[target] ?? 1.0;
+    final cachedRate =
+        prefs.getDouble(cacheKey) ?? _defaultFallbackRates[target] ?? 1.0;
     return CurrencyConversionResult(
       convertedAmount: amountUsd * cachedRate,
       rate: cachedRate,

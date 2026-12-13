@@ -1,45 +1,36 @@
 {
   "project_info": {
-    "project_number": "47870117885",
-    "project_id": "inclass13-auth-64e6b",
-    "storage_bucket": "inclass13-auth-64e6b.firebasestorage.app"
+    "project_number": "647066696238",
+    "project_id": "mad-tropica-guide",
+    "storage_bucket": "mad-tropica-guide.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:47870117885:android:135da6b888f1b49d5e3b94",
-        "android_client_info": {
-          "package_name": "com.example.cloud_quest"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAMEs99Iv6PFnMRjiDfEZM5D0P-h1QgENo"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:47870117885:android:70391abe2711c9b15e3b94",
+        "mobilesdk_app_id": "1:647066696238:android:8e63ce876a6f32faff7dbf",
         "android_client_info": {
           "package_name": "com.example.tropica_guide"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "647066696238-tv4j7f8bqnv74h8aarum6cgq48hc5i1c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyAMEs99Iv6PFnMRjiDfEZM5D0P-h1QgENo"
+          "current_key": "AIzaSyDq-QeyePFsOpd9pstvOfvCb5V9i67avP4"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "647066696238-tv4j7f8bqnv74h8aarum6cgq48hc5i1c.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

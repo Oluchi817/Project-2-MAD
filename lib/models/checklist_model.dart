@@ -3,22 +3,18 @@ class Checklist {
   final String title;
   final String? assignedToUid;
 
-  const Checklist({
-    required this.id,
-    required this.title,
-    this.assignedToUid,
-  });
+  const Checklist({required this.id, required this.title, this.assignedToUid});
 
   Map<String, dynamic> toMap() => {
-        'title': title,
-        'assignedToUid': assignedToUid,
-      };
+    'title': title,
+    'assignedToUid': assignedToUid,
+  };
 
   factory Checklist.fromMap(Map<String, dynamic> map, String id) => Checklist(
-        id: id,
-        title: map['title'] ?? '',
-        assignedToUid: map['assignedToUid'],
-      );
+    id: id,
+    title: map['title'] ?? '',
+    assignedToUid: map['assignedToUid'],
+  );
 }
 
 class PackingItem {
@@ -37,11 +33,11 @@ class PackingItem {
   });
 
   Map<String, dynamic> toMap() => {
-        'label': label,
-        'isChecked': isChecked,
-        'checkedByUid': checkedByUid,
-        'checkCount': checkCount,
-      };
+    'label': label,
+    'isChecked': isChecked,
+    'checkedByUid': checkedByUid,
+    'checkCount': checkCount,
+  };
 
   factory PackingItem.fromMap(Map<String, dynamic> map, String id) =>
       PackingItem(

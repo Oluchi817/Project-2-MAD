@@ -14,11 +14,11 @@ class UserPreferences {
   });
 
   Map<String, dynamic> toMap() => {
-        'budget': budget,
-        'season': season,
-        'pace': pace,
-        'accessibility': accessibility,
-      };
+    'budget': budget,
+    'season': season,
+    'pace': pace,
+    'accessibility': accessibility,
+  };
 
   factory UserPreferences.fromMap(Map<String, dynamic>? map) {
     if (map == null) return const UserPreferences();
@@ -49,12 +49,12 @@ class AppUser {
   });
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'email': email,
-        'photoUrl': photoUrl,
-        'xp': xp,
-        'badges': badges,
-      };
+    'name': name,
+    'email': email,
+    'photoUrl': photoUrl,
+    'xp': xp,
+    'badges': badges,
+  };
 
   factory AppUser.fromDoc(DocumentSnapshot doc) {
     final data = (doc.data() as Map<String, dynamic>?) ?? {};
@@ -93,15 +93,15 @@ class Trip {
   });
 
   Map<String, dynamic> toMap() => {
-        'title': title,
-        'destination': destination,
-        'startDate': Timestamp.fromDate(startDate),
-        'endDate': Timestamp.fromDate(endDate),
-        'budget': budget,
-        'ownerId': ownerId,
-        'members': members,
-        'roles': roles,
-      };
+    'title': title,
+    'destination': destination,
+    'startDate': Timestamp.fromDate(startDate),
+    'endDate': Timestamp.fromDate(endDate),
+    'budget': budget,
+    'ownerId': ownerId,
+    'members': members,
+    'roles': roles,
+  };
 
   factory Trip.fromDoc(DocumentSnapshot doc) {
     final data = (doc.data() as Map<String, dynamic>?) ?? {};
@@ -110,7 +110,8 @@ class Trip {
       title: data['title'] as String? ?? 'Untitled Trip',
       destination: data['destination'] as String? ?? 'Tropical Destination',
       startDate: (data['startDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      endDate: (data['endDate'] as Timestamp?)?.toDate() ??
+      endDate:
+          (data['endDate'] as Timestamp?)?.toDate() ??
           DateTime.now().add(const Duration(days: 3)),
       budget: (data['budget'] as num?)?.toDouble() ?? 1000.0,
       ownerId: data['ownerId'] as String? ?? '',
@@ -146,15 +147,15 @@ class ItineraryItem {
   int get endMinutes => startMinutes + durationMinutes;
 
   Map<String, dynamic> toMap() => {
-        'title': title,
-        'category': category,
-        'startMinutes': startMinutes,
-        'durationMinutes': durationMinutes,
-        'cost': cost,
-        'order': order,
-        'version': version,
-        'isClosed': isClosed,
-      };
+    'title': title,
+    'category': category,
+    'startMinutes': startMinutes,
+    'durationMinutes': durationMinutes,
+    'cost': cost,
+    'order': order,
+    'version': version,
+    'isClosed': isClosed,
+  };
 
   factory ItineraryItem.fromDoc(DocumentSnapshot doc) {
     final data = (doc.data() as Map<String, dynamic>?) ?? {};

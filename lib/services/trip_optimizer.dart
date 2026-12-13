@@ -1,4 +1,3 @@
-
 import '../models/tropica_models.dart';
 
 abstract class TripOptimizer {
@@ -58,9 +57,8 @@ class RuleBasedTripOptimizer implements TripOptimizer {
 
     for (final preference in preferences) {
       final matches = selectedActivities.any(
-        (activity) => activity.name
-            .toLowerCase()
-            .contains(preference.toLowerCase()),
+        (activity) =>
+            activity.name.toLowerCase().contains(preference.toLowerCase()),
       );
 
       if (matches) {
@@ -72,17 +70,14 @@ class RuleBasedTripOptimizer implements TripOptimizer {
         ? 1.0
         : matchedPreferences / preferences.length;
 
-    final allActivitiesFit =
-        selectedActivities.length == candidates.length;
+    final allActivitiesFit = selectedActivities.length == candidates.length;
 
     return TripPlan(
       name: 'Optimized Trip Plan',
       totalCost: totalCost,
       preferenceCoverage: coverage,
       feasible: allActivitiesFit,
-      explanation: allActivitiesFit
-          ? 'All activities fit within your budget.'
-          : 'Some activities were excluded to keep the plan within your budget.',
+      explanation: allActivitiesFit ? 'All activities fit within your budget.' : 'Some activities were excluded to keep the plan within your budget.',
       activities: selectedActivities,
       isFallback: false,
     );

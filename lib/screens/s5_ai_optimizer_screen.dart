@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/ai_suggestion_model.dart';
 import '../models/itinerary_item.dart';
 import '../services/ai_baseline_planner.dart';
@@ -50,11 +51,14 @@ class _S5AiOptimizerScreenState extends State<S5AiOptimizerScreen> {
 
       // Guard against AI suggesting a closed activity (Test T7 validation)
       final validAiPlans = aiPlans.where((p) {
-        final selected = widget.currentItems
-            .where((item) => p.itemIds.contains(item.id));
-        return !selected.any((item) =>
-            item.activityId != null &&
-            widget.closedActivityIds.contains(item.activityId));
+        final selected = widget.currentItems.where(
+          (item) => p.itemIds.contains(item.id),
+        );
+        return !selected.any(
+          (item) =>
+              item.activityId != null &&
+              widget.closedActivityIds.contains(item.activityId),
+        );
       }).toList();
 
       if (validAiPlans.isEmpty) {
@@ -84,8 +88,10 @@ class _S5AiOptimizerScreenState extends State<S5AiOptimizerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final baselineCost =
-        widget.currentItems.fold<double>(0, (s, i) => s + i.cost);
+    final baselineCost = widget.currentItems.fold<double>(
+      0,
+      (s, i) => s + i.cost,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('AI Trip Optimizer')),
@@ -107,7 +113,9 @@ class _S5AiOptimizerScreenState extends State<S5AiOptimizerScreen> {
           ),
           ElevatedButton.icon(
             icon: const Icon(Icons.auto_awesome),
-            label: Text(_loading ? 'Optimizing...' : 'Generate Optimized Plans'),
+            label: Text(
+              _loading ? 'Optimizing...' : 'Generate Optimized Plans',
+            ),
             onPressed: _loading ? null : _runOptimizer,
           ),
           const SizedBox(height: 16),

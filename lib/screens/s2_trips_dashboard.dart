@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../models/trip_model.dart';
 import '../services/auth_service.dart';
 import '../services/remote_config_service.dart';

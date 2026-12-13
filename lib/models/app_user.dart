@@ -12,18 +12,18 @@ class UserPreferences {
   });
 
   Map<String, dynamic> toMap() => {
-        'maxBudget': maxBudget,
-        'preferredSeason': preferredSeason,
-        'pace': pace,
-        'wheelchairAccessible': wheelchairAccessible,
-      };
+    'maxBudget': maxBudget,
+    'preferredSeason': preferredSeason,
+    'pace': pace,
+    'wheelchairAccessible': wheelchairAccessible,
+  };
 
   factory UserPreferences.fromMap(Map<String, dynamic> map) => UserPreferences(
-        maxBudget: (map['maxBudget'] ?? 1500.0).toDouble(),
-        preferredSeason: map['preferredSeason'] ?? 'summer',
-        pace: map['pace'] ?? 'balanced',
-        wheelchairAccessible: map['wheelchairAccessible'] ?? false,
-      );
+    maxBudget: (map['maxBudget'] ?? 1500.0).toDouble(),
+    preferredSeason: map['preferredSeason'] ?? 'summer',
+    pace: map['pace'] ?? 'balanced',
+    wheelchairAccessible: map['wheelchairAccessible'] ?? false,
+  );
 }
 
 class AppUser {
@@ -44,20 +44,20 @@ class AppUser {
   });
 
   Map<String, dynamic> toMap() => {
-        'uid': uid,
-        'displayName': displayName,
-        'email': email,
-        'photoUrl': photoUrl,
-        'xp': xp,
-        'badges': badges,
-      };
+    'uid': uid,
+    'displayName': displayName,
+    'email': email,
+    'photoUrl': photoUrl,
+    'xp': xp,
+    'badges': badges,
+  };
 
   factory AppUser.fromMap(Map<String, dynamic> map, String id) => AppUser(
-        uid: id,
-        displayName: map['displayName'] ?? '',
-        email: map['email'] ?? '',
-        photoUrl: map['photoUrl'],
-        xp: (map['xp'] ?? 0) as int,
-        badges: List<String>.from(map['badges'] ?? []),
-      );
+    uid: id,
+    displayName: map['displayName'] ?? '',
+    email: map['email'] ?? '',
+    photoUrl: map['photoUrl'],
+    xp: (map['xp'] ?? 0) as int,
+    badges: List<String>.from(map['badges'] ?? []),
+  );
 }
