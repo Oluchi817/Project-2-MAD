@@ -5,40 +5,45 @@ import 'package:tropica_guide/services/ai_baseline_planner.dart';
 
 void main() {
   group('Tests T5 & T7: Discover States & AI Failure Fallback', () {
-    test('Test T5: distinguishes stale, closed, and open/empty activity states', () {
-      final freshOpen = Activity(
-        id: 'a1',
-        name: 'Pastéis Tasting',
-        category: 'food',
-        status: 'open',
-        cost: 12,
-        cachedAt: DateTime.now(),
-      );
-      final staleOpen = Activity(
-        id: 'a2',
-        name: 'Old Monastery Cache',
-        category: 'culture',
-        status: 'open',
-        cost: 18,
-        cachedAt: DateTime.now().subtract(const Duration(hours: 30)),
-      );
-      final closedVenue = Activity(
-        id: 'a3',
-        name: 'Storm-Closed Trail',
-        category: 'outdoors',
-        status: 'closed',
-        cost: 0,
-        cachedAt: DateTime.now(),
-      );
+    test(
+      'Test T5: distinguishes stale, closed, and open/empty activity states',
+      () {
+        final freshOpen = Activity(
+          id: 'a1',
+          name: 'Pastéis Tasting',
+          category: 'food',
+          status: 'open',
+          cost: 12,
+          cachedAt: DateTime.now(),
+        );
+        final staleOpen = Activity(
+          id: 'a2',
+          name: 'Old Monastery Cache',
+          category: 'culture',
+          status: 'open',
+          cost: 18,
+          cachedAt: DateTime.now().subtract(const Duration(hours: 30)),
+        );
+        final closedVenue = Activity(
+          id: 'a3',
+          name: 'Storm-Closed Trail',
+          category: 'outdoors',
+          status: 'closed',
+          cost: 0,
+          cachedAt: DateTime.now(),
+        );
 
-      expect(freshOpen.isStale, isFalse);
-      expect(staleOpen.isStale, isTrue);
-      expect(closedVenue.status, 'closed');
+        expect(freshOpen.isStale, isFalse);
+        expect(staleOpen.isStale, isTrue);
+        expect(closedVenue.status, 'closed');
 
-      final all = [freshOpen, staleOpen, closedVenue];
-      final noMatchFilter = all.where((a) => a.category == 'transit').toList();
-      expect(noMatchFilter, isEmpty);
-    });
+        final all = [freshOpen, staleOpen, closedVenue];
+        final noMatchFilter = all
+            .where((a) => a.category == 'transit')
+            .toList();
+        expect(noMatchFilter, isEmpty);
+      },
+    );
 
     test('Test T7: fallback planner drops closed venues and labels rule-based plan', () {
       final planner = AiBaselinePlanner();

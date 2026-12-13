@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/tropica_models.dart';
@@ -7,18 +6,14 @@ import '../services/discover_service.dart';
 class S4DiscoverScreen extends StatefulWidget {
   final OpenTripMapDiscoverService service;
 
-  const S4DiscoverScreen({
-    super.key,
-    required this.service,
-  });
+  const S4DiscoverScreen({super.key, required this.service});
 
   @override
   State<S4DiscoverScreen> createState() => _S4DiscoverScreenState();
 }
 
 class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
-  final TextEditingController _locationController =
-      TextEditingController();
+  final TextEditingController _locationController = TextEditingController();
 
   String _category = 'all';
   int _radiusMeters = 5000;
@@ -75,9 +70,7 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Discover Activities'),
-      ),
+      appBar: AppBar(title: const Text('Discover Activities')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -86,10 +79,7 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
             children: [
               const Text(
                 'Explore your destination',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               const Text(
@@ -118,10 +108,7 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
                   border: OutlineInputBorder(),
                 ),
                 items: const [
-                  DropdownMenuItem(
-                    value: 'all',
-                    child: Text('All activities'),
-                  ),
+                  DropdownMenuItem(value: 'all', child: Text('All activities')),
                   DropdownMenuItem(
                     value: 'culture',
                     child: Text('Culture and history'),
@@ -130,10 +117,7 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
                     value: 'nature',
                     child: Text('Nature and outdoors'),
                   ),
-                  DropdownMenuItem(
-                    value: 'food',
-                    child: Text('Food'),
-                  ),
+                  DropdownMenuItem(value: 'food', child: Text('Food')),
                   DropdownMenuItem(
                     value: 'entertainment',
                     child: Text('Entertainment'),
@@ -161,22 +145,10 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
                   border: OutlineInputBorder(),
                 ),
                 items: const [
-                  DropdownMenuItem(
-                    value: 1000,
-                    child: Text('1 km'),
-                  ),
-                  DropdownMenuItem(
-                    value: 5000,
-                    child: Text('5 km'),
-                  ),
-                  DropdownMenuItem(
-                    value: 10000,
-                    child: Text('10 km'),
-                  ),
-                  DropdownMenuItem(
-                    value: 25000,
-                    child: Text('25 km'),
-                  ),
+                  DropdownMenuItem(value: 1000, child: Text('1 km')),
+                  DropdownMenuItem(value: 5000, child: Text('5 km')),
+                  DropdownMenuItem(value: 10000, child: Text('10 km')),
+                  DropdownMenuItem(value: 25000, child: Text('25 km')),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -202,9 +174,7 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
 
               if (_isLoading)
                 const Expanded(
-                  child: Center(
-                    child: CircularProgressIndicator(),
-                  ),
+                  child: Center(child: CircularProgressIndicator()),
                 )
               else if (_errorMessage != null)
                 Expanded(
@@ -229,8 +199,7 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
                 Expanded(
                   child: ListView.separated(
                     itemCount: _activities.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(),
+                    separatorBuilder: (_, __) => const Divider(),
                     itemBuilder: (context, index) {
                       final activity = _activities[index];
 
@@ -248,10 +217,7 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
   Widget _buildActivityCard(Activity activity) {
     final categoryText = activity.kinds.isEmpty
         ? 'Activity'
-        : activity.kinds
-            .take(3)
-            .join(', ')
-            .replaceAll('_', ' ');
+        : activity.kinds.take(3).join(', ').replaceAll('_', ' ');
 
     final distanceText = activity.distanceMeters == null
         ? 'Distance unavailable'
@@ -266,10 +232,7 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
           children: [
             Text(
               activity.name,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(categoryText),

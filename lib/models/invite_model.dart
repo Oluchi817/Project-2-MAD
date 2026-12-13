@@ -20,23 +20,23 @@ class TripInvite {
   });
 
   Map<String, dynamic> toMap() => {
-        'tripId': tripId,
-        'email': email,
-        'role': role,
-        'status': status,
-        'invitedBy': invitedBy,
-        'createdAt': Timestamp.fromDate(createdAt),
-      };
+    'tripId': tripId,
+    'email': email,
+    'role': role,
+    'status': status,
+    'invitedBy': invitedBy,
+    'createdAt': Timestamp.fromDate(createdAt),
+  };
 
   factory TripInvite.fromMap(Map<String, dynamic> map, String id) => TripInvite(
-        id: id,
-        tripId: map['tripId'] ?? '',
-        email: map['email'] ?? '',
-        role: map['role'] ?? 'editor',
-        status: map['status'] ?? 'pending',
-        invitedBy: map['invitedBy'] ?? '',
-        createdAt: map['createdAt'] != null
-            ? (map['createdAt'] as Timestamp).toDate()
-            : DateTime.now(),
-      );
+    id: id,
+    tripId: map['tripId'] ?? '',
+    email: map['email'] ?? '',
+    role: map['role'] ?? 'editor',
+    status: map['status'] ?? 'pending',
+    invitedBy: map['invitedBy'] ?? '',
+    createdAt: map['createdAt'] != null
+        ? (map['createdAt'] as Timestamp).toDate()
+        : DateTime.now(),
+  );
 }

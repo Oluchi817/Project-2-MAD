@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:firebase_ai/firebase_ai.dart';
+
 import '../models/ai_suggestion_model.dart';
 import '../models/itinerary_item.dart';
 
@@ -16,13 +18,15 @@ class GeminiAiService {
       'maxBudget': maxBudget,
       'weather': weatherSummary,
       'items': items
-          .map((i) => {
-                'id': i.id,
-                'title': i.title,
-                'startMinutes': i.startMinutes,
-                'durationMinutes': i.durationMinutes,
-                'cost': i.cost,
-              })
+          .map(
+            (i) => {
+              'id': i.id,
+              'title': i.title,
+              'startMinutes': i.startMinutes,
+              'durationMinutes': i.durationMinutes,
+              'cost': i.cost,
+            },
+          )
           .toList(),
     };
   }
@@ -43,7 +47,8 @@ class GeminiAiService {
       goal: goal,
     );
 
-    final prompt = '''
+    final prompt =
+        '''
 You are a travel itinerary optimizer. Given this anonymized trip JSON:
 ${jsonEncode(redacted)}
 Return ONLY valid JSON array with 3 plans (plan_a, plan_b, plan_c). Each object must have:
@@ -55,15 +60,19 @@ Return ONLY valid JSON array with 3 plans (plan_a, plan_b, plan_c). Each object 
         .timeout(const Duration(seconds: 12));
 
     final text = response.text ?? '[]';
-    final cleanJson =
-        text.replaceAll('```json', '').replaceAll('```', '').trim();
+    final cleanJson = text
+        .replaceAll('```json', '')
+        .replaceAll('```', '')
+        .trim();
     final List<dynamic> decoded = jsonDecode(cleanJson);
 
     return decoded
-        .map((e) => AiSuggestionPlan.fromMap(
-              Map<String, dynamic>.from(e),
-              e['id'] ?? 'plan_a',
-            ))
+        .map(
+          (e) => AiSuggestionPlan.fromMap(
+            Map<String, dynamic>.from(e),
+            e['id'] ?? 'plan_a',
+          ),
+        )
         .toList();
   }
 }

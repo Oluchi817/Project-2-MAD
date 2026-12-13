@@ -8,13 +8,10 @@ class OpenTripMapDiscoverService {
   final String apiKey;
   final http.Client _client;
 
-  OpenTripMapDiscoverService({
-    required this.apiKey,
-    http.Client? client,
-  }) : _client = client ?? http.Client();
+  OpenTripMapDiscoverService({required this.apiKey, http.Client? client})
+    : _client = client ?? http.Client();
 
-  static const String _baseUrl =
-      'https://api.opentripmap.com/0.1/en/places';
+  static const String _baseUrl = 'https://api.opentripmap.com/0.1/en/places';
 
   Future<DiscoverSearchResult> search({
     required String location,
@@ -27,12 +24,8 @@ class OpenTripMapDiscoverService {
 
     try {
       // Find the coordinates for the requested location.
-      final locationUri = Uri.parse('$_baseUrl/geoname').replace(
-        queryParameters: {
-          'name': location,
-          'apikey': apiKey,
-        },
-      );
+      final locationUri = Uri.parse('$_baseUrl/geoname')
+          .replace(queryParameters: {'name': location, 'apikey': apiKey});
 
       final locationResponse = await _client.get(locationUri);
 
@@ -65,9 +58,8 @@ class OpenTripMapDiscoverService {
         queryParameters['kinds'] = kinds;
       }
 
-      final searchUri = Uri.parse('$_baseUrl/radius').replace(
-        queryParameters: queryParameters,
-      );
+      final searchUri = Uri.parse('$_baseUrl/radius')
+          .replace(queryParameters: queryParameters);
 
       final searchResponse = await _client.get(searchUri);
 
@@ -86,17 +78,13 @@ class OpenTripMapDiscoverService {
           .map(
             (item) => Activity.fromJson(
               item,
-              distanceMeters:
-                  (item['dist'] as num?)?.toDouble(),
+              distanceMeters: (item['dist'] as num?)?.toDouble(),
             ),
           )
           .where((activity) => activity.name.isNotEmpty)
           .toList();
 
-      return DiscoverSearchResult(
-        activities: activities,
-        isStale: false,
-      );
+      return DiscoverSearchResult(activities: activities, isStale: false);
     } catch (error) {
       throw Exception('Unable to discover activities: $error');
     }

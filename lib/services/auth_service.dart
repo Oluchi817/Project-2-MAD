@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../models/app_user.dart';
 
 class AuthService {
@@ -53,10 +54,7 @@ class AuthService {
     return _auth.sendPasswordResetEmail(email: email.trim());
   }
 
-  Future<void> savePrivatePreferences(
-    String uid,
-    UserPreferences prefs,
-  ) async {
+  Future<void> savePrivatePreferences(String uid, UserPreferences prefs) async {
     await _db
         .collection('users')
         .doc(uid)

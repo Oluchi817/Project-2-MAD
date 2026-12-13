@@ -11,7 +11,8 @@ void main() {
       const expectedVersionByUserB = 1;
       const serverVersionAfterUserA = 2;
 
-      final conflictDetected = serverVersionAfterUserA != expectedVersionByUserB;
+      final conflictDetected =
+          serverVersionAfterUserA != expectedVersionByUserB;
       final mergedVersion = serverVersionAfterUserA + 1;
 
       expect(initialVersion, 1);
@@ -49,32 +50,35 @@ void main() {
       expect(afterDuplicateTap.checkCount, 1);
     });
 
-    testWidgets('Test T3: Viewer role hides drag handles on S3ItineraryScreen', (tester) async {
-      final trip = Trip(
-        id: 'trip_1',
-        title: 'Lisbon Escape',
-        destination: 'Lisbon',
-        startDate: DateTime(2026, 12, 15),
-        endDate: DateTime(2026, 12, 18),
-        budget: 1200,
-        ownerId: 'uid_owner',
-        members: ['uid_owner', 'uid_viewer'],
-        roles: {'uid_owner': 'owner', 'uid_viewer': 'viewer'},
-      );
+    testWidgets(
+      'Test T3: Viewer role hides drag handles on S3ItineraryScreen',
+      (tester) async {
+        final trip = Trip(
+          id: 'trip_1',
+          title: 'Lisbon Escape',
+          destination: 'Lisbon',
+          startDate: DateTime(2026, 12, 15),
+          endDate: DateTime(2026, 12, 18),
+          budget: 1200,
+          ownerId: 'uid_owner',
+          members: ['uid_owner', 'uid_viewer'],
+          roles: {'uid_owner': 'owner', 'uid_viewer': 'viewer'},
+        );
 
-      expect(trip.roles['uid_viewer'], 'viewer');
+        expect(trip.roles['uid_viewer'], 'viewer');
 
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: S3ItineraryScreen(
-            tripId: 'trip_1',
-            currentUid: 'uid_viewer',
-            isViewer: true,
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: S3ItineraryScreen(
+              tripId: 'trip_1',
+              currentUid: 'uid_viewer',
+              isViewer: true,
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.byIcon(Icons.drag_handle), findsNothing);
-    });
+        expect(find.byIcon(Icons.drag_handle), findsNothing);
+      },
+    );
   });
 }

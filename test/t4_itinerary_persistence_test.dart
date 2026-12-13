@@ -39,25 +39,28 @@ void main() {
       expect(tour.overlapsWith(tramReordered), isFalse);
     });
 
-    test('round-trips toMap/fromMap cleanly for offline/restart persistence', () {
-      const original = ItineraryItem(
-        id: 'item_99',
-        dayId: 'day_2',
-        activityId: 'act_belem',
-        title: 'Belém Tower',
-        startMinutes: 840,
-        durationMinutes: 90,
-        cost: 12.0,
-        order: 2,
-        version: 3,
-        updatedBy: 'uid_marquez',
-      );
+    test(
+      'round-trips toMap/fromMap cleanly for offline/restart persistence',
+      () {
+        const original = ItineraryItem(
+          id: 'item_99',
+          dayId: 'day_2',
+          activityId: 'act_belem',
+          title: 'Belém Tower',
+          startMinutes: 840,
+          durationMinutes: 90,
+          cost: 12.0,
+          order: 2,
+          version: 3,
+          updatedBy: 'uid_marquez',
+        );
 
-      final restored = ItineraryItem.fromMap(original.toMap(), original.id);
-      expect(restored.id, 'item_99');
-      expect(restored.order, 2);
-      expect(restored.version, 3);
-      expect(restored.cost, 12.0);
-    });
+        final restored = ItineraryItem.fromMap(original.toMap(), original.id);
+        expect(restored.id, 'item_99');
+        expect(restored.order, 2);
+        expect(restored.version, 3);
+        expect(restored.cost, 12.0);
+      },
+    );
   });
 }

@@ -10,11 +10,10 @@ class TelemetryService {
         parameters: {'trip_id': tripId, 'destination': destination},
       );
 
-  Future<void> logInviteSent(String tripId, String role) =>
-      _analytics.logEvent(
-        name: 'invite_sent',
-        parameters: {'trip_id': tripId, 'role': role},
-      );
+  Future<void> logInviteSent(String tripId, String role) => _analytics.logEvent(
+    name: 'invite_sent',
+    parameters: {'trip_id': tripId, 'role': role},
+  );
 
   Future<void> logAiPlanAccepted(String tripId, String planId) =>
       _analytics.logEvent(

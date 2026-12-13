@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../models/itinerary_item.dart';
 
 class ItineraryRepository {
   final FirebaseFirestore _db;
 
   ItineraryRepository({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   CollectionReference _itemsRef(String tripId, String dayId) {
     return _db
@@ -21,18 +22,20 @@ class ItineraryRepository {
     return _itemsRef(tripId, dayId)
         .orderBy('order')
         .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => ItineraryItem.fromMap(
-                doc.data() as Map<String, dynamic>, doc.id))
-            .toList());
+        .map(
+          (snap) => snap.docs
+              .map(
+                (doc) => ItineraryItem.fromMap(
+                  doc.data() as Map<String, dynamic>,
+                  doc.id,
+                ),
+              )
+              .toList(),
+        );
   }
 
   /// Add item to nested day subcollection
-  Future<void> addItem(
-    String tripId,
-    String dayId,
-    ItineraryItem item,
-  ) async {
+  Future<void> addItem(String tripId, String dayId, ItineraryItem item) async {
     await _itemsRef(tripId, dayId).doc(item.id).set(item.toMap());
   }
 

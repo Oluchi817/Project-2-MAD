@@ -1,11 +1,11 @@
-import 's4_discover_screen.dart';
-import 's5_ai_optimizer_screen.dart';
-import 's6_trip_hub_screen.dart';
-
 import 'package:flutter/material.dart';
 
 import '../models/itinerary_item.dart';
+import '../services/discover_service.dart';
 import '../services/itinerary_repository.dart';
+import 's4_discover_screen.dart';
+import 's5_ai_optimizer_screen.dart';
+import 's6_trip_hub_screen.dart';
 
 class S3ItineraryScreen extends StatefulWidget {
   final String tripId;
@@ -25,14 +25,11 @@ class S3ItineraryScreen extends StatefulWidget {
 
 class _S3ItineraryScreenState extends State<S3ItineraryScreen> {
   final ItineraryRepository _repo = ItineraryRepository();
-  String _selectedDayId = 'day_1';
+  final String _selectedDayId = 'day_1';
 
   bool _hasOverlap(List<ItineraryItem> items, int index) {
-    final current = items[index];
-    for (int i = 0; i < items.length; i++) {
-      if (i != index && current.overlapsWith(items[i])) return true;
-    }
-    return false;
+    if (index <= 0) return false;
+    return items[index - 1].overlapsWith(items[index]);
   }
 
   @override
@@ -46,7 +43,13 @@ class _S3ItineraryScreenState extends State<S3ItineraryScreen> {
             icon: const Icon(Icons.explore),
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const S4DiscoverScreen()),
+              MaterialPageRoute(
+                builder: (_) => S4DiscoverScreen(
+                  service: OpenTripMapDiscoverService(
+                    apiKey: 'demo_opentripmap_key',
+                  ),
+                ),
+              ),
             ),
           ),
           IconButton(
@@ -79,6 +82,57 @@ class _S3ItineraryScreenState extends State<S3ItineraryScreen> {
             ),
           ),
         ],
+      ),
+      body: StreamBuilder<List<ItineraryItem>>(
+        stream: _repo.watchDayItems(widget.tripId, _selectedDayId),
+        builder: (context, snapshot) {
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) {
+            return Center(
+              child: Text(
+                widget.isViewer
+                    ? 'Viewer mode: No itinerary items yet.'
+                    : 'No activities yet. Tap + or Discover to add one.',
+              ),
+            );
+          }
+
+          return ReorderableListView.builder(
+            itemCount: items.length,
+            buildDefaultDragHandles: !widget.isViewer,
+            onReorder: (oldIndex, newIndex) async {
+              if (widget.isViewer) return;
+              if (newIndex > oldIndex) newIndex -= 1;
+              final moved = items[oldIndex];
+              await _repo.reorderSingleItem(
+                tripId: widget.tripId,
+                dayId: _selectedDayId,
+                itemId: moved.id,
+                newOrder: newIndex,
+                updatedByUid: widget.currentUid,
+              );
+            },
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final overlap = _hasOverlap(items, index);
+              return Card(
+                key: ValueKey(item.id),
+                color: overlap ? Colors.orange.shade50 : null,
+                child: ListTile(
+                  leading: widget.isViewer
+                      ? const Icon(Icons.lock_outline)
+                      : const Icon(Icons.drag_handle),
+                  title: Text(item.title),
+                  subtitle: Text(
+                    overlap
+                        ? '⚠️ Overlaps previous item • \$${item.cost.toStringAsFixed(0)}'
+                        : '${item.durationMinutes} min • \$${item.cost.toStringAsFixed(0)}',
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }

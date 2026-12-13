@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/activity_model.dart';
 
 class CatalogResult {
@@ -38,23 +40,31 @@ class OpenTripMapService {
           final now = DateTime.now();
           final parsed = rawList
               .where((e) => (e['name'] ?? '').toString().isNotEmpty)
-              .map((e) => Activity(
-                    id: e['xid'] ?? 'otm_${e.hashCode}',
-                    name: e['name'],
-                    category: _mapKindToCategory((e['kinds'] ?? '').toString()),
-                    status: 'open',
-                    cost: 15.0,
-                    openingHours: '09:00-18:00',
-                    tags: (e['kinds'] ?? '').toString().split(',').take(3).toList(),
-                    cachedAt: now,
-                  ))
+              .map(
+                (e) => Activity(
+                  id: e['xid'] ?? 'otm_${e.hashCode}',
+                  name: e['name'],
+                  category: _mapKindToCategory((e['kinds'] ?? '').toString()),
+                  status: 'open',
+                  cost: 15.0,
+                  openingHours: '09:00-18:00',
+                  tags: (e['kinds'] ?? '')
+                      .toString()
+                      .split(',')
+                      .take(3)
+                      .toList(),
+                  cachedAt: now,
+                ),
+              )
               .toList();
 
           if (parsed.isNotEmpty) {
             await prefs.setString(
               _cacheKey,
-              jsonEncode(parsed
-                  .map((a) => {
+              jsonEncode(
+                parsed
+                    .map(
+                      (a) => {
                         'id': a.id,
                         'name': a.name,
                         'category': a.category,
@@ -63,8 +73,10 @@ class OpenTripMapService {
                         'openingHours': a.openingHours,
                         'tags': a.tags,
                         'cachedAtIso': a.cachedAt.toIso8601String(),
-                      })
-                  .toList()),
+                      },
+                    )
+                    .toList(),
+              ),
             );
             return CatalogResult(activities: parsed, isStaleOrOffline: false);
           }
@@ -78,7 +90,8 @@ class OpenTripMapService {
     if (cached != null) {
       final list = jsonDecode(cached) as List<dynamic>;
       final restored = list.map((m) {
-        final cachedAt = DateTime.tryParse(m['cachedAtIso'] ?? '') ??
+        final cachedAt =
+            DateTime.tryParse(m['cachedAtIso'] ?? '') ??
             DateTime.now().subtract(const Duration(hours: 25));
         return Activity(
           id: m['id'] ?? '',

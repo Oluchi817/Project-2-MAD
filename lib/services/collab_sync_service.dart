@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../models/checklist_model.dart';
 
 enum EditOutcome { saved, mergedConflict }
@@ -7,7 +8,7 @@ class CollabSyncService {
   final FirebaseFirestore _db;
 
   CollabSyncService({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   /// Challenge 4 (Test T1): Version-checked transaction for concurrent itinerary edits
   Future<EditOutcome> updateItemWithConflictCheck({
@@ -93,8 +94,10 @@ class CollabSyncService {
         .doc(checklistId)
         .collection('packing_items')
         .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => PackingItem.fromMap(doc.data(), doc.id))
-            .toList());
+        .map(
+          (snap) => snap.docs
+              .map((doc) => PackingItem.fromMap(doc.data(), doc.id))
+              .toList(),
+        );
   }
 }
