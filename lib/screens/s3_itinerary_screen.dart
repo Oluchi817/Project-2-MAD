@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../models/itinerary_item.dart';
@@ -24,7 +25,8 @@ class S3ItineraryScreen extends StatefulWidget {
 }
 
 class _S3ItineraryScreenState extends State<S3ItineraryScreen> {
-  final ItineraryRepository _repo = ItineraryRepository();
+  ItineraryRepository? get _repo =>
+      Firebase.apps.isNotEmpty ? ItineraryRepository() : null;
   final String _selectedDayId = 'day_1';
 
   bool _hasOverlap(List<ItineraryItem> items, int index) {
@@ -84,7 +86,9 @@ class _S3ItineraryScreenState extends State<S3ItineraryScreen> {
         ],
       ),
       body: StreamBuilder<List<ItineraryItem>>(
-        stream: _repo.watchDayItems(widget.tripId, _selectedDayId),
+        stream:
+            _repo?.watchDayItems(widget.tripId, _selectedDayId) ??
+            Stream.value(const <ItineraryItem>[]),
         builder: (context, snapshot) {
           final items = snapshot.data ?? [];
           if (items.isEmpty) {
@@ -104,7 +108,7 @@ class _S3ItineraryScreenState extends State<S3ItineraryScreen> {
               if (widget.isViewer) return;
               if (newIndex > oldIndex) newIndex -= 1;
               final moved = items[oldIndex];
-              await _repo.reorderSingleItem(
+              await _repo?.reorderSingleItem(
                 tripId: widget.tripId,
                 dayId: _selectedDayId,
                 itemId: moved.id,
