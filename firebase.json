@@ -1,28 +1,9 @@
 {
-  "flutter": {
-    "platforms": {
-      "android": {
-        "default": {
-          "projectId": "mad-tropica-guide",
-          "appId": "1:647066696238:android:8e63ce876a6f32faff7dbf",
-          "fileOutput": "android/app/google-services.json"
-        }
-      },
-      "dart": {
-        "lib/firebase_options.dart": {
-          "projectId": "mad-tropica-guide",
-          "configurations": {
-            "android": "1:647066696238:android:8e63ce876a6f32faff7dbf",
-            "web": "1:647066696238:web:96646a546ec9130aff7dbf"
-          }
-        }
-      }
-    }
-  },
   "firestore": {
-    "database": "(default)",
-    "location": "nam5",
-    "rules": "firebase use mad-tropica-guide",
+    "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
   }
 }

@@ -31,9 +31,11 @@ class _S5AiOptimizerScreenState extends State<S5AiOptimizerScreen> {
   final _baseline = AiBaselinePlanner();
   final _telemetry = TelemetryService();
 
-  String _goal = 'cheapest';
+  static String _persistedGoal = 'cheapest';
+  static bool _persistedSimulateFailure = false;
+  String _goal = _persistedGoal;
   bool _loading = false;
-  bool _simulateFailure = false; // Demo toggle for Test T7
+  bool _simulateFailure = _persistedSimulateFailure; // Demo toggle for Test T7
   List<AiSuggestionPlan> _plans = [];
 
   Future<void> _runOptimizer() async {
@@ -104,12 +106,18 @@ class _S5AiOptimizerScreenState extends State<S5AiOptimizerScreen> {
               ButtonSegment(value: 'coverage', label: Text('Most Coverage')),
             ],
             selected: {_goal},
-            onSelectionChanged: (v) => setState(() => _goal = v.first),
+            onSelectionChanged: (v) => setState(() {
+              _goal = v.first;
+              _persistedGoal = v.first;
+            }),
           ),
           SwitchListTile(
             title: const Text('Simulate AI Failure / Closed Venue (Test T7)'),
             value: _simulateFailure,
-            onChanged: (v) => setState(() => _simulateFailure = v),
+            onChanged: (v) => setState(() {
+              _simulateFailure = v;
+              _persistedSimulateFailure = v;
+            }),
           ),
           ElevatedButton.icon(
             icon: const Icon(Icons.auto_awesome),

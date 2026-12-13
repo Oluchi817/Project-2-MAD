@@ -5,8 +5,13 @@ import '../services/discover_service.dart';
 
 class S4DiscoverScreen extends StatefulWidget {
   final OpenTripMapDiscoverService service;
+  final Future<void> Function(Activity activity)? onAddActivity;
 
-  const S4DiscoverScreen({super.key, required this.service});
+  const S4DiscoverScreen({
+    super.key,
+    required this.service,
+    this.onAddActivity,
+  });
 
   @override
   State<S4DiscoverScreen> createState() => _S4DiscoverScreenState();
@@ -258,6 +263,21 @@ class _S4DiscoverScreenState extends State<S4DiscoverScreen> {
                     ? 'Availability: Available'
                     : 'Availability: Unavailable',
               ),
+            if (widget.onAddActivity != null) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: activity.isAvailable == false
+                      ? null
+                      : () async {
+                          await widget.onAddActivity!(activity);
+                        },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add to Trip'),
+                ),
+              ),
+            ],
           ],
         ),
       ),

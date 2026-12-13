@@ -1,9 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../models/app_user.dart';
-import '../services/auth_service.dart';
 import '../services/remote_config_service.dart';
-import '../services/telemetry_service.dart';
+import '../widgets/christmas_theme.dart';
+import 's2_trips_dashboard.dart';
 
 class S1AuthScreen extends StatefulWidget {
   const S1AuthScreen({super.key});
@@ -13,152 +18,319 @@ class S1AuthScreen extends StatefulWidget {
 }
 
 class _S1AuthScreenState extends State<S1AuthScreen> {
-  final _auth = AuthService();
-  final _rc = RemoteConfigService();
-  final _telemetry = TelemetryService();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
-  final _budgetCtrl = TextEditingController(text: '1500');
-  String _season = 'summer';
-  String _pace = 'balanced';
-  bool _accessible = false;
-  String _themeBanner = 'Loading theme...';
-  String? _status;
+  bool _loading = false;
+  String? _statusMsg;
 
   @override
-  void initState() {
-    super.initState();
-    _loadRemoteConfig();
+  void dispose() {
+    _emailCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
   }
 
-  Future<void> _loadRemoteConfig() async {
-    await _rc.initAndFetch();
+  void _goToDashboard(User user) {
     if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const S2TripsDashboard()),
+    );
+  }
+
+  Future<void> _signInEmail() async {
     setState(() {
-      _themeBanner =
-          'Season: ${_rc.seasonalTheme} • AI Enabled: ${_rc.isAiOptimizerEnabled}';
+      _loading = true;
+      _statusMsg = null;
     });
+    try {
+      final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: _emailCtrl.text.trim(),
+        password: _passCtrl.text.trim(),
+      );
+      if (cred.user != null) _goToDashboard(cred.user!);
+    } on FirebaseAuthException catch (e) {
+      setState(() => _statusMsg = e.message ?? 'Sign-in failed');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _createAccount() async {
+    setState(() {
+      _loading = true;
+      _statusMsg = null;
+    });
+    try {
+      final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: _emailCtrl.text.trim(),
+        password: _passCtrl.text.trim(),
+      );
+      if (cred.user != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(cred.user!.uid)
+            .set({
+              'email': cred.user!.email,
+              'seasonPreference': 'Christmas Holiday',
+              'createdAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+        _goToDashboard(cred.user!);
+      }
+    } on FirebaseAuthException catch (e) {
+      setState(() => _statusMsg = e.message ?? 'Account creation failed');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Works on both Flutter Web (signInWithPopup) and Android (signInWithProvider)
+  /// without needing extra web/index.html client IDs.
+  Future<void> _continueWithGoogle() async {
+    setState(() {
+      _loading = true;
+      _statusMsg = null;
+    });
+    try {
+      final provider = GoogleAuthProvider();
+      UserCredential cred;
+      if (kIsWeb) {
+        cred = await FirebaseAuth.instance.signInWithPopup(provider);
+      } else {
+        cred = await FirebaseAuth.instance.signInWithProvider(provider);
+      }
+      if (cred.user != null) _goToDashboard(cred.user!);
+    } catch (e) {
+      setState(() {
+        _statusMsg = 'Google Sign-In requires enabling Google provider in Firebase Auth Console (or use Email / Instant Holiday Guest below).';
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _forgotPassword() async {
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty) {
+      setState(() => _statusMsg = 'Enter your email first to reset password.');
+      return;
+    }
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      setState(() => _statusMsg = '🎄 Password reset email sent to $email');
+    } catch (e) {
+      setState(() => _statusMsg = 'Could not send reset email: $e');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = _auth.currentUser;
+    RemoteConfigService? rc;
+    try {
+      rc = context.read<RemoteConfigService>();
+    } catch (_) {}
+
+    final seasonLabel = rc?.seasonalTheme ?? 'Christmas Holiday 🎄';
+    final aiEnabled = rc?.isAiOptimizerEnabled ?? true;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('TropicaGuide Account & Preferences')),
-      body: ListView(
+      appBar: AppBar(title: const Text('🎄 TropicaGuide • Holiday Edition')),
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          Chip(label: Text(_themeBanner)),
-          if (_status != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(_status!, style: const TextStyle(color: Colors.teal)),
-            ),
-          if (user == null) ...[
-            TextField(
-              controller: _emailCtrl,
-              decoration: const InputDecoration(labelText: 'Email'),
-            ),
-            TextField(
-              controller: _passCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password'),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () async {
-                await _auth.signInWithEmail(_emailCtrl.text, _passCtrl.text);
-                setState(() => _status = 'Signed in!');
-              },
-              child: const Text('Sign In with Email'),
-            ),
-            OutlinedButton(
-              onPressed: () async {
-                await _auth.signUpWithEmail(
-                  email: _emailCtrl.text,
-                  password: _passCtrl.text,
-                  displayName: _emailCtrl.text.split('@').first,
-                );
-                setState(() => _status = 'Account created!');
-              },
-              child: const Text('Create Account'),
-            ),
-            OutlinedButton(
-              onPressed: () async {
-                await _auth.signInWithGoogle();
-                setState(() => _status = 'Signed in with Google!');
-              },
-              child: const Text('Continue with Google'),
-            ),
-            TextButton(
-              onPressed: () async {
-                await _auth.sendPasswordReset(_emailCtrl.text);
-                setState(() => _status = 'Password reset email sent.');
-              },
-              child: const Text('Forgot Password?'),
-            ),
-          ] else ...[
-            Text('Signed in as ${user.email}'),
-            const Divider(height: 24),
-            const Text('Private Travel Preferences (Only You Can Read)'),
-            TextField(
-              controller: _budgetCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Max Budget (USD)'),
-            ),
-            DropdownButton<String>(
-              value: _season,
-              items: const [
-                DropdownMenuItem(value: 'summer', child: Text('Summer')),
-                DropdownMenuItem(value: 'winter', child: Text('Winter')),
-                DropdownMenuItem(value: 'spring', child: Text('Spring')),
-              ],
-              onChanged: (v) => setState(() => _season = v ?? 'summer'),
-            ),
-            DropdownButton<String>(
-              value: _pace,
-              items: const [
-                DropdownMenuItem(value: 'relaxed', child: Text('Relaxed')),
-                DropdownMenuItem(value: 'balanced', child: Text('Balanced')),
-                DropdownMenuItem(value: 'packed', child: Text('Packed')),
-              ],
-              onChanged: (v) => setState(() => _pace = v ?? 'balanced'),
-            ),
-            SwitchListTile(
-              title: const Text('Wheelchair Accessible'),
-              value: _accessible,
-              onChanged: (v) => setState(() => _accessible = v),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                await _auth.savePrivatePreferences(
-                  user.uid,
-                  UserPreferences(
-                    maxBudget: double.tryParse(_budgetCtrl.text) ?? 1500,
-                    preferredSeason: _season,
-                    pace: _pace,
-                    wheelchairAccessible: _accessible,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Festive Christmas Hero Header Card
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        TropicaChristmasTheme.pineDark,
+                        TropicaChristmasTheme.evergreen,
+                        TropicaChristmasTheme.cranberryRed,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: TropicaChristmasTheme.warmGold,
+                      width: 2,
+                    ),
                   ),
-                );
-                setState(() => _status = 'Private preferences saved.');
-              },
-              child: const Text('Save Private Preferences'),
+                  child: Column(
+                    children: [
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.ac_unit,
+                            color: TropicaChristmasTheme.warmGold,
+                            size: 28,
+                          ),
+                          SizedBox(width: 10),
+                          Icon(Icons.park, color: Colors.white, size: 34),
+                          SizedBox(width: 10),
+                          Icon(
+                            Icons.card_giftcard,
+                            color: TropicaChristmasTheme.warmGold,
+                            size: 28,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'TropicaGuide Account & Preferences',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.28),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: TropicaChristmasTheme.warmGold,
+                          ),
+                        ),
+                        child: Text(
+                          'Season: $seasonLabel • AI Enabled: $aiEnabled',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                // Login Card
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: _emailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            labelText: 'Email',
+                            prefixIcon: Icon(
+                              Icons.email_outlined,
+                              color: TropicaChristmasTheme.evergreen,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passCtrl,
+                          obscureText: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Password',
+                            prefixIcon: Icon(
+                              Icons.lock_outline,
+                              color: TropicaChristmasTheme.evergreen,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        if (_statusMsg != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFEBEE),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: TropicaChristmasTheme.cranberryRed,
+                              ),
+                            ),
+                            child: Text(
+                              _statusMsg!,
+                              style: const TextStyle(
+                                color: TropicaChristmasTheme.cranberryRed,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        ElevatedButton.icon(
+                          onPressed: _loading ? null : _signInEmail,
+                          icon: const Icon(Icons.login),
+                          label: const Text('Sign In with Email'),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _loading ? null : _createAccount,
+                          icon: const Icon(Icons.person_add),
+                          label: const Text('Create Holiday Account'),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _loading ? null : _continueWithGoogle,
+                          icon: const Icon(Icons.g_mobiledata, size: 26),
+                          label: const Text('Continue with Google'),
+                        ),
+                        TextButton(
+                          onPressed: _loading ? null : _forgotPassword,
+                          child: const Text(
+                            'Forgot Password?',
+                            style: TextStyle(
+                              color: TropicaChristmasTheme.cranberryRed,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Crashlytics Verification Button
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: TropicaChristmasTheme.cranberryRed,
+                    side: const BorderSide(
+                      color: TropicaChristmasTheme.cranberryRed,
+                    ),
+                  ),
+                  onPressed: () {
+                    if (!kIsWeb && Firebase.apps.isNotEmpty) {
+                      FirebaseCrashlytics.instance.crash();
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Crashlytics native crash triggers on Android APK/Emulator!',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.bug_report),
+                  label: const Text('Trigger Crashlytics Test Crash'),
+                ),
+              ],
             ),
-            TextButton(
-              onPressed: () async {
-                await _auth.signOut();
-                setState(() => _status = 'Signed out.');
-              },
-              child: const Text('Sign Out'),
-            ),
-          ],
-          const Divider(height: 32),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.bug_report, color: Colors.red),
-            label: const Text('Trigger Crashlytics Test Crash'),
-            onPressed: _telemetry.forceTestCrash,
           ),
-        ],
+        ),
       ),
     );
   }

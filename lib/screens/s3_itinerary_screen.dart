@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -46,10 +47,35 @@ class _S3ItineraryScreenState extends State<S3ItineraryScreen> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => S4DiscoverScreen(
+                builder: (discoverCtx) => S4DiscoverScreen(
                   service: OpenTripMapDiscoverService(
                     apiKey: 'demo_opentripmap_key',
                   ),
+                  onAddActivity: (activity) async {
+                    await FirebaseFirestore.instance
+                        .collection('trips')
+                        .doc(widget.tripId)
+                        .collection('days')
+                        .doc('day_1')
+                        .collection('items')
+                        .add({
+                          'title': activity.name,
+                          'activityId': activity.id,
+                          'startMinutes': 600,
+                          'durationMinutes': 90,
+                          'cost': activity.cost ?? 25.0,
+                          'order': 99,
+                          'version': 1,
+                        });
+                    if (discoverCtx.mounted) {
+                      Navigator.pop(discoverCtx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Added "${activity.name}" to Day 1!'),
+                        ),
+                      );
+                    }
+                  },
                 ),
               ),
             ),
